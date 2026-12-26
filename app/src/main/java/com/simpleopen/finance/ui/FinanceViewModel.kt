@@ -15,8 +15,9 @@ import com.simpleopen.finance.data.preferences.UserPreferences
 import com.simpleopen.finance.data.preferences.UserPreferencesRepository
 import com.simpleopen.finance.data.repository.FinanceRepository
 import com.simpleopen.finance.data.repository.VaultRestoreSummary
+import com.simpleopen.finance.data.security.AppLockSessionManager
 import com.simpleopen.finance.data.security.PasscodeHasher
-import com.simpleopen.finance.di.AppLockSessionManager
+import com.simpleopen.finance.domain.FinanceAnalytics
 import com.simpleopen.finance.domain.model.AccountWithBalance
 import com.simpleopen.finance.domain.model.BudgetStatus
 import com.simpleopen.finance.domain.model.CategorySpending
@@ -28,19 +29,20 @@ import com.simpleopen.finance.domain.model.TransactionType
 import com.simpleopen.finance.simpleopen.i18n.AppLanguage
 import com.simpleopen.finance.simpleopen.i18n.LocaleManager
 import com.simpleopen.finance.simpleopen.theme.ThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 data class FinanceUiState(
+    val isPreferencesLoaded: Boolean = false,
     val preferences: UserPreferences = UserPreferences(),
     val spaceFilter: SpaceFilter = SpaceFilter.ALL,
     val selectedMonth: YearMonth = YearMonth.now(),
@@ -101,6 +103,7 @@ class FinanceViewModel(
 
     private val _lastDeletedTransaction = MutableStateFlow<TransactionEntity?>(null)
     val isLocked: StateFlow<Boolean> = lockSessionManager.isLocked
+    val hasUnlockedInSession: StateFlow<Boolean> = lockSessionManager.hasUnlockedInSession
 
     private val coreDataFlow = combine(
         preferencesRepository.preferencesFlow,
@@ -134,37 +137,19 @@ class FinanceViewModel(
         secondaryDataFlow,
         filterFlow,
     ) { core, secondary, filter ->
-        val zone = ZoneId.systemDefault()
-        val activeAccounts = core.accounts.filter { !it.isArchived }
+        val activeAccounts = core.accounts.filterNot { it.isArchived }
         val filteredAccounts = activeAccounts.filter { filter.spaceFilter.matches(it.space) }
 
-        val personalBalance = activeAccounts
-            .filter { it.space == LedgerSpace.PERSONAL }
-            .sumOf { it.currentBalanceMinor }
-        val professionalBalance = activeAccounts
-            .filter { it.space == LedgerSpace.PROFESSIONAL }
-            .sumOf { it.currentBalanceMinor }
-        val totalBalance = filteredAccounts.sumOf { it.currentBalanceMinor }
-
-        val monthStart = filter.selectedMonth.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val monthEnd = filter.selectedMonth.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-
-        val monthTxs = core.transactions.filter { tx ->
-            filter.spaceFilter.matches(tx.space) &&
-                tx.timestampEpochMillis >= monthStart &&
-                tx.timestampEpochMillis < monthEnd
-        }
-
-        val queryLower = filter.searchQuery.trim().lowercase()
-        val filteredMonthTxs = monthTxs.filter { tx ->
-            val typeOk = filter.typeFilter == null || tx.type == filter.typeFilter
-            val queryOk = queryLower.isEmpty() ||
-                tx.title.lowercase().contains(queryLower) ||
-                tx.note.lowercase().contains(queryLower) ||
-                (tx.categoryName?.lowercase()?.contains(queryLower) == true) ||
-                tx.accountName.lowercase().contains(queryLower)
-            typeOk && queryOk
-        }
+        val monthTxs = FinanceAnalytics.transactionsForMonth(
+            transactions = core.transactions,
+            spaceFilter = filter.spaceFilter,
+            month = filter.selectedMonth,
+        )
+        val filteredMonthTxs = FinanceAnalytics.filterTransactions(
+            monthTransactions = monthTxs,
+            searchQuery = filter.searchQuery,
+            typeFilter = filter.typeFilter,
+        )
 
         val monthlyIncome = monthTxs
             .filter { it.type == TransactionType.INCOME }
@@ -173,57 +158,25 @@ class FinanceViewModel(
             .filter { it.type == TransactionType.EXPENSE }
             .sumOf { it.amountMinor }
 
-        val expenseByCat = monthTxs
-            .filter { it.type == TransactionType.EXPENSE && it.categoryId != null }
-            .groupBy { it.categoryId!! }
-            .map { (catId, list) ->
-                val sample = list.first()
-                val sum = list.sumOf { it.amountMinor }
-                CategorySpending(
-                    categoryId = catId,
-                    categoryName = sample.categoryName.orEmpty(),
-                    iconKey = sample.categoryIconKey ?: "category",
-                    colorArgb = sample.categoryColorArgb ?: 0xFF3F51B5L,
-                    totalMinor = sum,
-                    share = if (monthlyExpense > 0L) sum.toFloat() / monthlyExpense.toFloat() else 0f,
-                )
-            }
-            .sortedByDescending { it.totalMinor }
+        val categorySpendings = FinanceAnalytics.computeCategorySpendings(
+            monthTransactions = monthTxs,
+            monthlyExpenseMinor = monthlyExpense,
+        )
+        val budgetStatuses = FinanceAnalytics.computeBudgetStatuses(
+            budgets = core.budgets,
+            categories = core.categories,
+            monthTransactions = monthTxs,
+            yearMonthKey = filter.selectedMonth.toString(),
+            spaceFilter = filter.spaceFilter,
+        )
 
-        val yearMonthKey = filter.selectedMonth.toString()
-        val catMap = core.categories.associateBy { it.id }
-        val budgetStatuses = core.budgets
-            .filter { it.yearMonth == yearMonthKey && filter.spaceFilter.matches(it.space) }
-            .mapNotNull { budget ->
-                val cat = catMap[budget.categoryId] ?: return@mapNotNull null
-                val spent = monthTxs
-                    .filter {
-                        it.type == TransactionType.EXPENSE &&
-                            it.categoryId == budget.categoryId &&
-                            it.space == budget.space
-                    }
-                    .sumOf { it.amountMinor }
-                BudgetStatus(
-                    budgetId = budget.id,
-                    space = budget.space,
-                    categoryId = budget.categoryId,
-                    categoryName = cat.name,
-                    categoryIconKey = cat.iconKey,
-                    categoryColorArgb = cat.colorArgb,
-                    yearMonth = budget.yearMonth,
-                    limitMinor = budget.limitMinor,
-                    spentMinor = spent,
-                )
-            }
-            .sortedByDescending { it.ratio }
-
-        val filteredGoals = secondary.goals.filter { filter.spaceFilter.matches(it.space) }
         val todayEpochDay = LocalDate.now().toEpochDay()
-        val dueManual = secondary.recurringRules.filter {
+        val dueManualRules = secondary.recurringRules.filter {
             it.isActive && !it.autoPost && it.nextDueEpochDay <= todayEpochDay
         }
 
         FinanceUiState(
+            isPreferencesLoaded = true,
             preferences = core.preferences,
             spaceFilter = filter.spaceFilter,
             selectedMonth = filter.selectedMonth,
@@ -235,18 +188,18 @@ class FinanceViewModel(
             allTransactions = core.transactions,
             monthTransactions = monthTxs,
             filteredMonthTransactions = filteredMonthTxs,
-            totalBalanceMinor = totalBalance,
-            personalBalanceMinor = personalBalance,
-            professionalBalanceMinor = professionalBalance,
+            totalBalanceMinor = filteredAccounts.sumOf { it.currentBalanceMinor },
+            personalBalanceMinor = FinanceAnalytics.balanceForSpace(activeAccounts, LedgerSpace.PERSONAL),
+            professionalBalanceMinor = FinanceAnalytics.balanceForSpace(activeAccounts, LedgerSpace.PROFESSIONAL),
             monthlyIncomeMinor = monthlyIncome,
             monthlyExpenseMinor = monthlyExpense,
-            categorySpendings = expenseByCat,
+            categorySpendings = categorySpendings,
             budgets = budgetStatuses,
             rawBudgets = core.budgets,
             savingsGoals = secondary.goals,
-            filteredSavingsGoals = filteredGoals,
+            filteredSavingsGoals = secondary.goals.filter { filter.spaceFilter.matches(it.space) },
             recurringRules = secondary.recurringRules,
-            dueManualRecurringRules = dueManual,
+            dueManualRecurringRules = dueManualRules,
             exchangeRates = secondary.exchangeRates,
         )
     }.stateIn(
@@ -334,18 +287,7 @@ class FinanceViewModel(
 
     fun deleteAccount(account: AccountWithBalance) {
         viewModelScope.launch {
-            repository.deleteAccount(
-                AccountEntity(
-                    id = account.id,
-                    name = account.name,
-                    space = account.space,
-                    type = account.type,
-                    initialBalanceMinor = account.initialBalanceMinor,
-                    iconKey = account.iconKey,
-                    colorArgb = account.colorArgb,
-                    isArchived = account.isArchived,
-                ),
-            )
+            repository.deleteAccountById(account.id)
         }
     }
 
@@ -365,15 +307,7 @@ class FinanceViewModel(
 
     fun deleteBudget(budgetStatus: BudgetStatus) {
         viewModelScope.launch {
-            repository.deleteBudget(
-                BudgetEntity(
-                    id = budgetStatus.budgetId,
-                    space = budgetStatus.space,
-                    categoryId = budgetStatus.categoryId,
-                    yearMonth = budgetStatus.yearMonth,
-                    limitMinor = budgetStatus.limitMinor,
-                ),
-            )
+            repository.deleteBudgetById(budgetStatus.budgetId)
         }
     }
 
@@ -384,19 +318,7 @@ class FinanceViewModel(
 
     fun deleteGoal(goal: SavingsGoalProgress) {
         viewModelScope.launch {
-            repository.deleteGoal(
-                SavingsGoalEntity(
-                    id = goal.id,
-                    space = goal.space,
-                    name = goal.name,
-                    targetAmountMinor = goal.targetAmountMinor,
-                    savedAmountMinor = goal.savedAmountMinor,
-                    linkedAccountId = goal.linkedAccountId,
-                    targetEpochDay = goal.targetEpochDay,
-                    colorArgb = goal.colorArgb,
-                    isCompleted = goal.isCompleted,
-                ),
-            )
+            repository.deleteGoalById(goal.id)
         }
     }
 
@@ -465,30 +387,46 @@ class FinanceViewModel(
     // --- App Lock & Privacy ---
     fun enableAppLock(passcode: String) {
         viewModelScope.launch {
-            val chars = passcode.toCharArray()
-            val hash = PasscodeHasher.hashPasscode(chars)
-            chars.fill('\u0000')
+            val hash = withContext(Dispatchers.Default) {
+                val chars = passcode.toCharArray()
+                try {
+                    PasscodeHasher.hashPasscode(chars)
+                } finally {
+                    chars.fill('\u0000')
+                }
+            }
             preferencesRepository.setAppLock(enabled = true, passcodeHash = hash)
             lockSessionManager.markUnlocked()
         }
     }
 
-    fun disableAppLock() {
-        viewModelScope.launch {
+    suspend fun verifyAndDisableAppLock(passcode: String): Boolean {
+        val verified = verifyPasscodeOffMain(passcode)
+        if (verified) {
             preferencesRepository.setAppLock(enabled = false, passcodeHash = "")
             lockSessionManager.disableLock()
         }
+        return verified
     }
 
-    fun verifyAndUnlock(passcode: String): Boolean {
-        val storedHash = uiState.value.preferences.appLockHash
-        val chars = passcode.toCharArray()
-        val ok = PasscodeHasher.verifyPasscode(chars, storedHash)
-        chars.fill('\u0000')
-        if (ok) {
+    suspend fun verifyAndUnlock(passcode: String): Boolean {
+        val verified = verifyPasscodeOffMain(passcode)
+        if (verified) {
             lockSessionManager.markUnlocked()
         }
-        return ok
+        return verified
+    }
+
+    private suspend fun verifyPasscodeOffMain(passcode: String): Boolean {
+        val storedHash = uiState.value.preferences.appLockHash
+        return withContext(Dispatchers.Default) {
+            val chars = passcode.toCharArray()
+            try {
+                PasscodeHasher.verifyPasscode(chars, storedHash)
+            } finally {
+                chars.fill('\u0000')
+            }
+        }
     }
 
     fun unlockWithBiometric() {

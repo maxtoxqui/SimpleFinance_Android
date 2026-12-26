@@ -22,14 +22,27 @@ data class ParsedVoiceEntry(
  * transaction type, amount, matching category/account, and a clean title.
  */
 object VoiceExpenseParser {
-    private val incomeKeywords = listOf(
-        "ingres", "cobre", "cobro", "gan", "sueldo", "salario", "recib", "pago de cliente",
-        "income", "earned", "salary", "received", "paid me", "invoice", "freelance", "deposit",
+    private val incomeWordPrefixes = listOf(
+        "ingres", "cobre", "cobro", "gan", "sueldo", "salario", "recib",
+        "income", "earned", "salary", "received", "invoice", "freelance", "deposit",
     )
-    private val transferKeywords = listOf(
-        "transfer", "traspas", "movi", "envie a", "move to", "moved to",
+    private val incomePhrases = listOf(
+        "pago de cliente", "paid me",
     )
+
+    private val transferWordPrefixes = listOf(
+        "transfer", "traspas",
+    )
+    private val transferExactWords = setOf(
+        "movi", "movimiento",
+    )
+    private val transferPhrases = listOf(
+        "envie a", "move to", "moved to",
+    )
+
     private val amountRegex = Regex("""(?<!\d)(\d{1,3}(?:[,\s]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?!\d)""")
+    private val diacriticsRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
+    private val tokenSplitRegex = Regex("""[\s,.;:!?()]+""")
 
     private val fillerWords = setOf(
         "gaste", "gasto", "pague", "pago", "compre", "compra", "ingrese", "ingreso", "cobre",
@@ -39,18 +52,18 @@ object VoiceExpenseParser {
         "dollars", "bucks", "on", "for", "in", "with", "at", "from", "to", "a", "an", "the", "my",
     )
 
-    private val categorySynonyms: Map<String, List<String>> = mapOf(
-        "food" to listOf("comida", "restaurante", "cafe", "tacos", "cena", "desayuno", "almuerzo", "food", "lunch", "dinner", "coffee", "restaurant"),
-        "groceries" to listOf("super", "supermercado", "despensa", "mercado", "groceries", "grocery", "market"),
-        "transport" to listOf("uber", "taxi", "gasolina", "metro", "camion", "transporte", "bus", "gas", "fuel", "transport", "train"),
-        "housing" to listOf("renta", "alquiler", "luz", "agua", "internet", "rent", "utilities", "electricity", "housing", "bill"),
-        "health" to listOf("farmacia", "doctor", "medico", "salud", "dentista", "pharmacy", "health", "medical", "gym"),
-        "leisure" to listOf("cine", "netflix", "spotify", "ocio", "juego", "concierto", "movie", "entertainment", "game", "leisure"),
-        "shopping" to listOf("ropa", "amazon", "tienda", "compras", "shopping", "clothes", "shoes"),
-        "office" to listOf("oficina", "software", "dominio", "hosting", "papeleria", "equipo", "office", "tools", "work"),
-        "taxes" to listOf("impuesto", "sat", "comision", "contador", "tax", "taxes", "fee", "fees"),
-        "salary" to listOf("nomina", "quincena", "salario", "sueldo", "salary", "paycheck"),
-        "freelance" to listOf("cliente", "factura", "honorarios", "proyecto", "client", "invoice", "freelance"),
+    private val categorySynonyms: Map<String, Set<String>> = mapOf(
+        "food" to setOf("comida", "restaurante", "cafe", "tacos", "cena", "desayuno", "almuerzo", "food", "lunch", "dinner", "coffee", "restaurant"),
+        "groceries" to setOf("super", "supermercado", "despensa", "mercado", "groceries", "grocery", "market"),
+        "transport" to setOf("uber", "taxi", "gasolina", "metro", "camion", "transporte", "bus", "gas", "fuel", "transport", "train"),
+        "housing" to setOf("renta", "alquiler", "luz", "agua", "internet", "rent", "utilities", "electricity", "housing", "bill"),
+        "health" to setOf("farmacia", "doctor", "medico", "salud", "dentista", "pharmacy", "health", "medical", "gym"),
+        "leisure" to setOf("cine", "netflix", "spotify", "ocio", "juego", "concierto", "movie", "movies", "entertainment", "game", "leisure"),
+        "shopping" to setOf("ropa", "amazon", "tienda", "compras", "shopping", "clothes", "shoes"),
+        "office" to setOf("oficina", "software", "dominio", "hosting", "papeleria", "equipo", "office", "tools", "work"),
+        "taxes" to setOf("impuesto", "impuestos", "sat", "comision", "contador", "tax", "taxes", "fee", "fees"),
+        "salary" to setOf("nomina", "quincena", "salario", "sueldo", "salary", "paycheck"),
+        "freelance" to setOf("cliente", "factura", "honorarios", "proyecto", "client", "invoice", "freelance"),
     )
 
     fun parse(
@@ -60,13 +73,9 @@ object VoiceExpenseParser {
     ): ParsedVoiceEntry {
         val cleaned = spokenText.trim()
         val normalized = normalize(cleaned)
+        val tokens = normalized.split(tokenSplitRegex).filter { it.isNotBlank() }
 
-        val type = when {
-            transferKeywords.any { normalized.contains(it) } -> TransactionType.TRANSFER
-            incomeKeywords.any { normalized.contains(it) } -> TransactionType.INCOME
-            else -> TransactionType.EXPENSE
-        }
-
+        val type = detectTransactionType(normalized, tokens)
         val amountMatch = amountRegex.find(cleaned)
         val amountDecimal = amountMatch?.let { match ->
             val intPart = match.groupValues[1].replace(",", "").replace(" ", "")
@@ -74,38 +83,13 @@ object VoiceExpenseParser {
             if (fracPart.isNotEmpty()) "$intPart.$fracPart" else intPart
         }
 
-        val targetCatType = if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
-        val eligibleCategories = categories.filter { it.type == targetCatType }
-
-        val matchedCategory = if (type == TransactionType.TRANSFER) {
-            null
-        } else {
-            eligibleCategories.firstOrNull { cat ->
-                val catNorm = normalize(cat.name)
-                catNorm.split(" ", "&", "/").filter { it.length >= 3 }.any { normalized.contains(it) }
-            } ?: eligibleCategories.firstOrNull { cat ->
-                val synonyms = categorySynonyms[cat.iconKey].orEmpty()
-                synonyms.any { syn -> normalized.contains(syn) }
-            }
-        }
-
-        val matchedAccount = accounts.firstOrNull { acc ->
-            val accNorm = normalize(acc.name)
-            accNorm.length >= 3 && normalized.contains(accNorm)
-        }
-
-        val withoutAmount = amountMatch?.let { cleaned.removeRange(it.range) } ?: cleaned
-        val titleTokens = withoutAmount
-            .split(Regex("""[\s,.;]+"""))
-            .filter { token ->
-                val normToken = normalize(token)
-                normToken.isNotBlank() && normToken !in fillerWords && !normToken.all { it.isDigit() }
-            }
-
-        val suggestedTitle = titleTokens.joinToString(" ")
-            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
-            .ifBlank { matchedCategory?.name ?: cleaned }
-            .take(60)
+        val matchedCategory = matchCategory(type, categories, tokens)
+        val matchedAccount = matchAccount(accounts, normalized, tokens)
+        val suggestedTitle = buildSuggestedTitle(
+            cleaned = cleaned,
+            amountMatch = amountMatch,
+            fallbackCategoryName = matchedCategory?.name,
+        )
 
         return ParsedVoiceEntry(
             rawText = cleaned,
@@ -117,8 +101,79 @@ object VoiceExpenseParser {
         )
     }
 
+    private fun detectTransactionType(normalized: String, tokens: List<String>): TransactionType = when {
+        hasPhraseMatch(normalized, transferPhrases) ||
+            tokens.any { token ->
+                token in transferExactWords || transferWordPrefixes.any { token.startsWith(it) }
+            } -> TransactionType.TRANSFER
+
+        hasPhraseMatch(normalized, incomePhrases) ||
+            tokens.any { token -> incomeWordPrefixes.any { token.startsWith(it) } } -> TransactionType.INCOME
+
+        else -> TransactionType.EXPENSE
+    }
+
+    private fun matchCategory(
+        type: TransactionType,
+        categories: List<CategoryEntity>,
+        tokens: List<String>,
+    ): CategoryEntity? {
+        if (type == TransactionType.TRANSFER) return null
+        val targetCatType = if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+        val eligible = categories.filter { it.type == targetCatType }
+        val tokenSet = tokens.toSet()
+
+        return eligible.firstOrNull { cat ->
+            val nameWords = normalize(cat.name)
+                .split(" ", "&", "/")
+                .filter { it.length >= 3 }
+            nameWords.any { word -> word in tokenSet }
+        } ?: eligible.firstOrNull { cat ->
+            val synonyms = categorySynonyms[cat.iconKey].orEmpty()
+            synonyms.any { syn -> syn in tokenSet }
+        }
+    }
+
+    private fun matchAccount(
+        accounts: List<AccountEntity>,
+        normalized: String,
+        tokens: List<String>,
+    ): AccountEntity? = accounts.firstOrNull { acc ->
+        val accNorm = normalize(acc.name)
+        if (accNorm.length < 3) return@firstOrNull false
+        if (' ' in accNorm) {
+            hasPhraseMatch(normalized, listOf(accNorm))
+        } else {
+            accNorm in tokens
+        }
+    }
+
+    private fun buildSuggestedTitle(
+        cleaned: String,
+        amountMatch: MatchResult?,
+        fallbackCategoryName: String?,
+    ): String {
+        val withoutAmount = amountMatch?.let { cleaned.removeRange(it.range) } ?: cleaned
+        val titleTokens = withoutAmount
+            .split(tokenSplitRegex)
+            .filter { token ->
+                val normToken = normalize(token)
+                normToken.isNotBlank() && normToken !in fillerWords && !normToken.all { it.isDigit() }
+            }
+
+        return titleTokens.joinToString(" ")
+            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+            .ifBlank { fallbackCategoryName ?: cleaned }
+            .take(60)
+    }
+
+    private fun hasPhraseMatch(normalized: String, phrases: List<String>): Boolean =
+        phrases.any { phrase ->
+            Regex("""(?<![a-z0-9])${Regex.escape(phrase)}(?![a-z0-9])""").containsMatchIn(normalized)
+        }
+
     private fun normalize(input: String): String {
         val decomposed = Normalizer.normalize(input.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-        return decomposed.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        return decomposed.replace(diacriticsRegex, "")
     }
 }

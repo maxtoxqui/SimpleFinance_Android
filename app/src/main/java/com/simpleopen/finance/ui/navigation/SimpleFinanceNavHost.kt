@@ -7,14 +7,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.PieChart
-import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -47,7 +47,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.R
+import com.simpleopen.finance.R
 import com.simpleopen.finance.domain.model.TransactionDetail
 import com.simpleopen.finance.ui.FinanceUiState
 import com.simpleopen.finance.ui.FinanceViewModel
@@ -97,7 +97,7 @@ fun SimpleFinanceNavHost(
     var editingTransaction by remember { mutableStateOf<TransactionDetail?>(null) }
     var showRecurringSheet by remember { mutableStateOf(false) }
     var showCategoriesSheet by remember { mutableStateOf(false) }
-    var planningInitialTab by remember { mutableStateOf(PlanningTab.ACCOUNTS) }
+    var selectedPlanningTab by remember { mutableStateOf(PlanningTab.ACCOUNTS) }
 
     val destinations = remember {
         listOf(
@@ -111,8 +111,8 @@ fun SimpleFinanceNavHost(
             TopDestination(
                 route = TransactionsRoute,
                 labelRes = R.string.nav_transactions,
-                selectedIcon = Icons.Rounded.ReceiptLong,
-                unselectedIcon = Icons.Outlined.ReceiptLong,
+                selectedIcon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                unselectedIcon = Icons.AutoMirrored.Outlined.ReceiptLong,
                 tag = "nav_transactions",
             ),
             TopDestination(
@@ -235,7 +235,7 @@ fun SimpleFinanceNavHost(
                             },
                             onSeeAllTransactions = { navigateTop(TransactionsRoute) },
                             onSeeGoals = {
-                                planningInitialTab = PlanningTab.GOALS
+                                selectedPlanningTab = PlanningTab.GOALS
                                 navigateTop(PlanningRoute)
                             },
                             onReviewRecurring = { showRecurringSheet = true },
@@ -261,7 +261,8 @@ fun SimpleFinanceNavHost(
                     composable<PlanningRoute> {
                         PlanningScreen(
                             uiState = uiState,
-                            initialTab = planningInitialTab,
+                            selectedTab = selectedPlanningTab,
+                            onSelectTab = { selectedPlanningTab = it },
                             onSpaceFilterChange = viewModel::setSpaceFilter,
                             onPreviousMonth = viewModel::previousMonth,
                             onNextMonth = viewModel::nextMonth,
@@ -287,7 +288,7 @@ fun SimpleFinanceNavHost(
                             onOpenCategories = { showCategoriesSheet = true },
                             onOpenRecurring = { showRecurringSheet = true },
                             onEnableAppLock = viewModel::enableAppLock,
-                            onDisableAppLock = viewModel::disableAppLock,
+                            onVerifyAndDisableAppLock = viewModel::verifyAndDisableAppLock,
                             onBiometricChange = viewModel::setBiometricEnabled,
                             onLockTimeoutChange = viewModel::setLockTimeout,
                             onHideInRecentsChange = viewModel::setHideInRecents,

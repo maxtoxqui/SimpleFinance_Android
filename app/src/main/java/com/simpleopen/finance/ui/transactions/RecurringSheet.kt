@@ -43,7 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.simpleopen.finance.R
 import com.simpleopen.finance.data.local.CategoryEntity
 import com.simpleopen.finance.data.local.RecurringRuleEntity
 import com.simpleopen.finance.domain.model.AccountWithBalance
@@ -180,12 +180,14 @@ fun RecurringRulesSheet(
                                     )
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilledTonalButton(onClick = { onPostNow(rule) }) {
-                                    Text(stringResource(R.string.action_post_now))
-                                }
-                                OutlinedButton(onClick = { onSkip(rule) }) {
-                                    Text(stringResource(R.string.action_skip))
+                            if (rule.isActive) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilledTonalButton(onClick = { onPostNow(rule) }) {
+                                        Text(stringResource(R.string.action_post_now))
+                                    }
+                                    OutlinedButton(onClick = { onSkip(rule) }) {
+                                        Text(stringResource(R.string.action_skip))
+                                    }
                                 }
                             }
                         }
@@ -295,10 +297,14 @@ private fun NewRecurringRuleForm(
             OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.action_cancel))
             }
+            val parsedMinor = MoneyFormatter.parseToMinor(amountText, currencyCode)
+            val selectedAccount = accounts.firstOrNull { it.id == selectedAccountId }
+            val canSave = title.isNotBlank() && parsedMinor != null && parsedMinor > 0L && selectedAccount != null
             Button(
+                enabled = canSave,
                 onClick = {
-                    val minor = MoneyFormatter.parseToMinor(amountText, currencyCode) ?: return@Button
-                    val account = accounts.firstOrNull { it.id == selectedAccountId } ?: return@Button
+                    val minor = parsedMinor ?: return@Button
+                    val account = selectedAccount ?: return@Button
                     if (minor <= 0L || title.isBlank()) return@Button
                     onSave(
                         RecurringRuleEntity(

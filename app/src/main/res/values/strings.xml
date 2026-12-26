@@ -245,6 +245,8 @@
     <string name="lock_biometric_prompt_title">Unlock Simple Finance</string>
     <string name="lock_biometric_prompt_subtitle">Verify your identity to view your finances</string>
     <string name="lock_biometric_negative">Use app passcode</string>
+    <string name="lock_disable_title">Disable app lock</string>
+    <string name="lock_disable_hint">Enter your current Simple Finance PIN or password to turn off app lock.</string>
 
     <!-- Encrypted Vault & CSV (SAF) -->
     <string name="settings_vault_section">Encrypted vault &amp; data (Offline SAF)</string>
@@ -262,9 +264,11 @@
     <string name="vault_field_confirm_passphrase">Confirm passphrase</string>
     <string name="vault_error_short_passphrase">Use at least 6 characters for your vault passphrase.</string>
     <string name="vault_export_success">Encrypted vault exported successfully.</string>
+    <string name="vault_export_error">Could not export encrypted vault. Check storage permissions or available space.</string>
     <string name="vault_import_success">Vault restored: %1$d accounts, %2$d transactions.</string>
     <string name="vault_import_error">Could not decrypt vault. Check your passphrase or file integrity.</string>
     <string name="csv_export_success">CSV exported successfully.</string>
+    <string name="csv_export_error">Could not export CSV file.</string>
     <string name="csv_import_success">Imported %1$d transactions from CSV.</string>
     <string name="csv_import_error">Could not read CSV file. Check its format.</string>
     <string name="rates_dialog_title">Offline exchange rates</string>

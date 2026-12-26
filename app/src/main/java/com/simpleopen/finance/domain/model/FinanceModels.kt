@@ -3,9 +3,6 @@ package com.simpleopen.finance.domain.model
 import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.NumberFormat
-import java.util.Currency
-import java.util.Locale
 
 @Serializable
 enum class LedgerSpace {
@@ -156,7 +153,14 @@ data class SavingsGoalProgress(
         get() = if (targetAmountMinor <= 0L) 0f else (savedAmountMinor.toFloat() / targetAmountMinor.toFloat()).coerceIn(0f, 1f)
 
     val percent: Int
-        get() = if (targetAmountMinor <= 0L) 0 else ((savedAmountMinor * 100L) / targetAmountMinor).toInt().coerceAtLeast(0)
+        get() {
+            if (targetAmountMinor <= 0L || savedAmountMinor <= 0L) return 0
+            return BigDecimal.valueOf(savedAmountMinor)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(targetAmountMinor), 0, RoundingMode.DOWN)
+                .toInt()
+                .coerceAtLeast(0)
+        }
 
     val stage: PlantStage
         get() = PlantStage.fromPercent(percent)
@@ -170,88 +174,3 @@ data class CategorySpending(
     val totalMinor: Long,
     val share: Float,
 )
-
-object MoneyFormatter {
-    const val RATE_SCALE = 1_000_000L
-
-    val commonCurrencies: List<String> = listOf(
-        "MXN", "USD", "EUR", "GBP", "CAD", "COP", "ARS", "CLP", "PEN", "BRL", "JPY", "CHF", "AUD",
-    )
-
-    fun formatMinor(
-        amountMinor: Long,
-        currencyCode: String,
-        locale: Locale = Locale.getDefault(),
-        showPlusSign: Boolean = false,
-    ): String {
-        val formatter = NumberFormat.getCurrencyInstance(locale)
-        val currency = runCatching { Currency.getInstance(currencyCode) }.getOrNull()
-        val fractionDigits = currency?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
-        if (currency != null) {
-            formatter.currency = currency
-        }
-        formatter.maximumFractionDigits = fractionDigits
-        formatter.minimumFractionDigits = fractionDigits
-        val divisor = BigDecimal.TEN.pow(fractionDigits)
-        val decimal = BigDecimal.valueOf(amountMinor).divide(divisor, fractionDigits, RoundingMode.HALF_UP)
-        val formatted = formatter.format(decimal)
-        return if (showPlusSign && amountMinor > 0L) "+$formatted" else formatted
-    }
-
-    fun minorToEditableString(amountMinor: Long, currencyCode: String): String {
-        val currency = runCatching { Currency.getInstance(currencyCode) }.getOrNull()
-        val fractionDigits = currency?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
-        val divisor = BigDecimal.TEN.pow(fractionDigits)
-        return BigDecimal.valueOf(amountMinor)
-            .divide(divisor, fractionDigits, RoundingMode.HALF_UP)
-            .stripTrailingZeros()
-            .toPlainString()
-    }
-
-    fun parseToMinor(raw: String, currencyCode: String): Long? {
-        val cleaned = raw.trim().replace(",", ".").replace(" ", "")
-        if (cleaned.isEmpty()) return null
-        val decimal = cleaned.toBigDecimalOrNull() ?: return null
-        val currency = runCatching { Currency.getInstance(currencyCode) }.getOrNull()
-        val fractionDigits = currency?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
-        val multiplier = BigDecimal.TEN.pow(fractionDigits)
-        return decimal.multiply(multiplier).setScale(0, RoundingMode.HALF_UP).toLong()
-    }
-
-    fun parseRateToMicros(raw: String): Long? {
-        val cleaned = raw.trim().replace(",", ".").replace(" ", "")
-        val decimal = cleaned.toBigDecimalOrNull() ?: return null
-        if (decimal <= BigDecimal.ZERO) return null
-        return decimal.multiply(BigDecimal.valueOf(RATE_SCALE))
-            .setScale(0, RoundingMode.HALF_UP)
-            .toLong()
-    }
-
-    fun formatRateMicros(rateMicros: Long): String {
-        return BigDecimal.valueOf(rateMicros)
-            .divide(BigDecimal.valueOf(RATE_SCALE), 6, RoundingMode.HALF_UP)
-            .stripTrailingZeros()
-            .toPlainString()
-    }
-
-    fun convertForeignToMainMinor(
-        foreignAmountMinor: Long,
-        foreignCurrencyCode: String,
-        mainCurrencyCode: String,
-        rateToMainMicros: Long,
-    ): Long {
-        if (foreignAmountMinor <= 0L || rateToMainMicros <= 0L) return 0L
-        val foreignDigits = runCatching { Currency.getInstance(foreignCurrencyCode).defaultFractionDigits }
-            .getOrDefault(2).coerceAtLeast(0)
-        val mainDigits = runCatching { Currency.getInstance(mainCurrencyCode).defaultFractionDigits }
-            .getOrDefault(2).coerceAtLeast(0)
-        val foreignMajor = BigDecimal.valueOf(foreignAmountMinor)
-            .divide(BigDecimal.TEN.pow(foreignDigits), 8, RoundingMode.HALF_UP)
-        val rate = BigDecimal.valueOf(rateToMainMicros)
-            .divide(BigDecimal.valueOf(RATE_SCALE), 8, RoundingMode.HALF_UP)
-        val mainMajor = foreignMajor.multiply(rate)
-        return mainMajor.multiply(BigDecimal.TEN.pow(mainDigits))
-            .setScale(0, RoundingMode.HALF_UP)
-            .toLong()
-    }
-}

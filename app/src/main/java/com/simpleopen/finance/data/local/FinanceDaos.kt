@@ -31,6 +31,9 @@ interface AccountDao {
     @Delete
     suspend fun delete(account: AccountEntity)
 
+    @Query("DELETE FROM accounts WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query("DELETE FROM accounts")
     suspend fun clearAll()
 }
@@ -39,6 +42,9 @@ interface AccountDao {
 interface CategoryDao {
     @Query("SELECT * FROM categories WHERE isArchived = 0 ORDER BY sortOrder ASC, id ASC")
     fun observeActive(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories ORDER BY sortOrder ASC, id ASC")
+    fun observeAll(): Flow<List<CategoryEntity>>
 
     @Query("SELECT * FROM categories ORDER BY sortOrder ASC, id ASC")
     suspend fun getAllSnapshot(): List<CategoryEntity>
@@ -69,6 +75,9 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions ORDER BY timestampEpochMillis DESC, id DESC")
     suspend fun getAllSnapshot(): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): TransactionEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(transaction: TransactionEntity): Long
@@ -105,6 +114,9 @@ interface BudgetDao {
 
     @Delete
     suspend fun delete(budget: BudgetEntity)
+
+    @Query("DELETE FROM budgets WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     @Query("DELETE FROM budgets")
     suspend fun clearAll()
@@ -159,6 +171,9 @@ interface SavingsGoalDao {
 
     @Delete
     suspend fun delete(goal: SavingsGoalEntity)
+
+    @Query("DELETE FROM savings_goals WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     @Query("DELETE FROM savings_goals")
     suspend fun clearAll()
