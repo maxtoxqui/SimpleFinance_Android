@@ -32,12 +32,15 @@ class SimpleFinanceApp : Application() {
             LocaleManager.applyLanguage(initial.language)
             container.lockSessionManager.onAppLaunched(initial.appLockEnabled)
 
+            // Keep latestPrefs up to date concurrently before running DB startup work.
+            launch {
+                container.preferencesRepository.preferencesFlow.collect { prefs ->
+                    latestPrefs = prefs
+                }
+            }
+
             container.financeRepository.ensureInitialDataSeeded()
             container.financeRepository.processAutoRecurringRules()
-
-            container.preferencesRepository.preferencesFlow.collect { prefs ->
-                latestPrefs = prefs
-            }
         }
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(
@@ -51,6 +54,9 @@ class SimpleFinanceApp : Application() {
                         appLockEnabled = latestPrefs.appLockEnabled,
                         timeoutSeconds = latestPrefs.lockTimeout.seconds,
                     )
+                    appScope.launch {
+                        container.financeRepository.processAutoRecurringRules()
+                    }
                 }
             },
         )

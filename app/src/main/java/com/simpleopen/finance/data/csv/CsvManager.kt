@@ -59,6 +59,7 @@ object CsvManager {
     fun parseTransactions(
         csvContent: String,
         currencyCode: String,
+        defaultAccountName: String = "Cash",
     ): List<CsvTransactionRow> {
         val sanitizedContent = csvContent.removePrefix("\uFEFF")
         val lines = parseCsvLines(sanitizedContent)
@@ -117,7 +118,7 @@ object CsvManager {
                 space = space,
                 type = type,
                 amountMinor = amountMinor,
-                accountName = accountName.ifBlank { "Cash" },
+                accountName = accountName.ifBlank { defaultAccountName },
                 destinationAccountName = destAccountName,
                 categoryName = categoryName,
                 title = title,

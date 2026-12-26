@@ -93,8 +93,10 @@ fun SettingsScreen(
     var pendingVaultImportBytes by remember { mutableStateOf<ByteArray?>(null) }
 
     val vaultExportSuccess = stringResource(R.string.vault_export_success)
+    val vaultExportError = stringResource(R.string.vault_export_error)
     val vaultImportError = stringResource(R.string.vault_import_error)
     val csvExportSuccess = stringResource(R.string.csv_export_success)
+    val csvExportError = stringResource(R.string.csv_export_error)
     val csvImportError = stringResource(R.string.csv_import_error)
 
     val createVaultLauncher = rememberLauncherForActivityResult(
@@ -111,7 +113,7 @@ fun SettingsScreen(
                         ?: error("Cannot open output stream")
                 }
             }.onSuccess { onShowSnackbar(vaultExportSuccess) }
-                .onFailure { onShowSnackbar(vaultImportError) }
+                .onFailure { onShowSnackbar(vaultExportError) }
         }
     }
 
@@ -143,7 +145,7 @@ fun SettingsScreen(
                     } ?: error("Cannot write CSV")
                 }
             }.onSuccess { onShowSnackbar(csvExportSuccess) }
-                .onFailure { onShowSnackbar(csvImportError) }
+                .onFailure { onShowSnackbar(csvExportError) }
         }
     }
 

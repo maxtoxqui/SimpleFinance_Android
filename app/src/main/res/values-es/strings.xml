@@ -264,9 +264,11 @@
     <string name="vault_field_confirm_passphrase">Confirmar contraseña</string>
     <string name="vault_error_short_passphrase">Usa al menos 6 caracteres para la contraseña de bóveda.</string>
     <string name="vault_export_success">Bóveda cifrada exportada correctamente.</string>
+    <string name="vault_export_error">No se pudo exportar la bóveda cifrada. Revisa el almacenamiento disponible.</string>
     <string name="vault_import_success">Bóveda restaurada: %1$d cuentas, %2$d movimientos.</string>
     <string name="vault_import_error">No se pudo desencriptar la bóveda. Revisa la contraseña o la integridad del archivo.</string>
     <string name="csv_export_success">CSV exportado correctamente.</string>
+    <string name="csv_export_error">No se pudo exportar el archivo CSV.</string>
     <string name="csv_import_success">Se importaron %1$d movimientos desde CSV.</string>
     <string name="csv_import_error">No se pudo leer el archivo CSV. Revisa el formato.</string>
     <string name="rates_dialog_title">Tasas de cambio offline</string>

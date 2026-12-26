@@ -370,6 +370,7 @@ internal fun ExchangeRatesDialog(
                         modifier = Modifier.weight(1f),
                     )
                     Button(
+                        enabled = MoneyFormatter.parseRateToMicros(rateText) != null,
                         onClick = {
                             val micros = MoneyFormatter.parseRateToMicros(rateText) ?: return@Button
                             onSaveRate(selectedCode, micros)

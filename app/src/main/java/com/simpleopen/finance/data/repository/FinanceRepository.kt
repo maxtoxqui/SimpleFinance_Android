@@ -404,7 +404,11 @@ class FinanceRepository(
     }
 
     suspend fun importCsv(csvContent: String, currencyCode: String): Int = withContext(Dispatchers.IO) {
-        val parsed = CsvManager.parseTransactions(csvContent, currencyCode)
+        val parsed = CsvManager.parseTransactions(
+            csvContent = csvContent,
+            currencyCode = currencyCode,
+            defaultAccountName = context.getString(R.string.default_account_cash),
+        )
         if (parsed.isEmpty()) return@withContext 0
         var imported = 0
         database.withTransaction {

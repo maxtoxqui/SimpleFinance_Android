@@ -97,7 +97,7 @@ fun SimpleFinanceNavHost(
     var editingTransaction by remember { mutableStateOf<TransactionDetail?>(null) }
     var showRecurringSheet by remember { mutableStateOf(false) }
     var showCategoriesSheet by remember { mutableStateOf(false) }
-    var planningInitialTab by remember { mutableStateOf(PlanningTab.ACCOUNTS) }
+    var selectedPlanningTab by remember { mutableStateOf(PlanningTab.ACCOUNTS) }
 
     val destinations = remember {
         listOf(
@@ -235,7 +235,7 @@ fun SimpleFinanceNavHost(
                             },
                             onSeeAllTransactions = { navigateTop(TransactionsRoute) },
                             onSeeGoals = {
-                                planningInitialTab = PlanningTab.GOALS
+                                selectedPlanningTab = PlanningTab.GOALS
                                 navigateTop(PlanningRoute)
                             },
                             onReviewRecurring = { showRecurringSheet = true },
@@ -261,8 +261,8 @@ fun SimpleFinanceNavHost(
                     composable<PlanningRoute> {
                         PlanningScreen(
                             uiState = uiState,
-                            selectedTab = planningInitialTab,
-                            onSelectTab = { planningInitialTab = it },
+                            selectedTab = selectedPlanningTab,
+                            onSelectTab = { selectedPlanningTab = it },
                             onSpaceFilterChange = viewModel::setSpaceFilter,
                             onPreviousMonth = viewModel::previousMonth,
                             onNextMonth = viewModel::nextMonth,
