@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Suite -->
+    <string name="app_name">Simple Finance</string>
+    <string name="suite_name">Simple Open</string>
+    <string name="license_gplv3">GPLv3</string>
+
+    <!-- Navigation -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_planning">Planning</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Spaces -->
+    <string name="space_all">All</string>
+    <string name="space_personal">Personal</string>
+    <string name="space_professional">Professional</string>
+    <string name="space_label">Space</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_add">Add</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_close">Close</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_back">Back</string>
+    <string name="action_prev_month">Previous month</string>
+    <string name="action_next_month">Next month</string>
+    <string name="action_voice_input">Voice input</string>
+    <string name="action_search">Search</string>
+    <string name="action_filter">Filter</string>
+    <string name="action_contribute">Add funds</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_post_now">Post now</string>
+    <string name="action_enable">Enable</string>
+    <string name="action_disable">Disable</string>
+    <string name="action_unlock">Unlock</string>
+    <string name="label_optional">Optional</string>
+    <string name="label_none">None</string>
+    <string name="label_today">Today</string>
+    <string name="label_yesterday">Yesterday</string>
+
+    <!-- Overview Screen -->
+    <string name="overview_net_worth">Net balance</string>
+    <string name="overview_personal_share">Personal: %1$s</string>
+    <string name="overview_professional_share">Professional: %1$s</string>
+    <string name="overview_income">Income</string>
+    <string name="overview_expense">Expenses</string>
+    <string name="overview_monthly_net">Monthly net: %1$s</string>
+    <string name="overview_spending_by_category">Spending by category</string>
+    <string name="overview_income_vs_expense">Income vs. expenses</string>
+    <string name="overview_recent_transactions">Recent transactions</string>
+    <string name="overview_savings_snapshot">Savings goals</string>
+    <string name="overview_see_all">See all</string>
+    <string name="overview_empty_chart">No expenses recorded this month yet.</string>
+    <string name="overview_empty_transactions">No transactions yet. Tap + to record your first entry.</string>
+    <string name="overview_recurring_pending_title">Scheduled entries due</string>
+    <string name="overview_recurring_pending_action">Review</string>
+
+    <!-- Transactions Screen -->
+    <string name="transactions_title">Transactions</string>
+    <string name="transactions_search_hint">Search title, note, or category…</string>
+    <string name="transactions_filter_all_types">All types</string>
+    <string name="transactions_type_expense">Expense</string>
+    <string name="transactions_type_income">Income</string>
+    <string name="transactions_type_transfer">Transfer</string>
+    <string name="transactions_recurring_button">Recurring</string>
+    <string name="transactions_empty">No matching transactions for this period.</string>
+    <string name="transactions_deleted">Transaction deleted</string>
+    <string name="transactions_saved">Transaction saved</string>
+    <string name="transactions_add_title">New transaction</string>
+    <string name="transactions_edit_title">Edit transaction</string>
+    <string name="transactions_field_amount">Amount (%1$s)</string>
+    <string name="transactions_field_title">Title or description</string>
+    <string name="transactions_field_note">Notes (optional)</string>
+    <string name="transactions_field_account">Account</string>
+    <string name="transactions_field_from_account">From account</string>
+    <string name="transactions_field_to_account">To account</string>
+    <string name="transactions_field_category">Category</string>
+    <string name="transactions_field_date">Date</string>
+    <string name="transactions_foreign_currency_toggle">Foreign currency</string>
+    <string name="transactions_foreign_currency_code">Currency</string>
+    <string name="transactions_foreign_amount">Foreign amount</string>
+    <string name="transactions_exchange_rate">Rate (1 %1$s = %2$s)</string>
+    <string name="transactions_remember_rate">Save rate for future entries</string>
+    <string name="transactions_converted_preview">Converted: %1$s</string>
+    <string name="transactions_original_currency_badge">%1$s (%2$s)</string>
+    <string name="transactions_voice_prompt">Say amount and category, e.g. \"Spent 150 on food\"</string>
+    <string name="transactions_voice_filled">Filled from voice: %1$s</string>
+    <string name="transactions_voice_unavailable">No voice input service installed on this device.</string>
+    <string name="transactions_error_invalid_amount">Enter an amount greater than zero.</string>
+    <string name="transactions_error_same_account">Source and destination accounts must be different.</string>
+    <string name="transactions_error_missing_account">Select an account.</string>
+    <string name="transactions_error_missing_category">Select a category.</string>
+
+    <!-- Planning Screen (Accounts, Budgets, Goals) -->
+    <string name="planning_tab_accounts">Accounts</string>
+    <string name="planning_tab_budgets">Budgets</string>
+    <string name="planning_tab_goals">Goals</string>
+
+    <!-- Accounts -->
+    <string name="accounts_add_title">New account</string>
+    <string name="accounts_edit_title">Edit account</string>
+    <string name="accounts_field_name">Account name</string>
+    <string name="accounts_field_type">Account type</string>
+    <string name="accounts_field_initial_balance">Initial balance</string>
+    <string name="accounts_type_cash">Cash</string>
+    <string name="accounts_type_checking">Checking / Debit</string>
+    <string name="accounts_type_savings">Savings</string>
+    <string name="accounts_type_credit">Credit card</string>
+    <string name="accounts_type_investment">Investment</string>
+    <string name="accounts_type_other">Other</string>
+    <string name="accounts_empty">No accounts in this space yet.</string>
+    <string name="accounts_delete_confirm">Delete this account? Linked transactions will also be removed.</string>
+
+    <!-- Budgets -->
+    <string name="budgets_add_title">Set monthly budget</string>
+    <string name="budgets_edit_title">Edit monthly budget</string>
+    <string name="budgets_field_limit">Monthly limit (%1$s)</string>
+    <string name="budgets_spent_of">%1$s spent of %2$s</string>
+    <string name="budgets_remaining">%1$s left</string>
+    <string name="budgets_exceeded">Over by %1$s</string>
+    <string name="budgets_status_warning">Approaching limit</string>
+    <string name="budgets_status_exceeded">Budget exceeded</string>
+    <string name="budgets_empty">No budgets set for this month. Add one to track category limits.</string>
+
+    <!-- Savings Goals (Growing Plant) -->
+    <string name="goals_add_title">New savings goal</string>
+    <string name="goals_edit_title">Edit savings goal</string>
+    <string name="goals_field_name">Goal name</string>
+    <string name="goals_field_target">Target amount (%1$s)</string>
+    <string name="goals_field_saved">Already saved (%1$s)</string>
+    <string name="goals_contribute_title">Add funds to %1$s</string>
+    <string name="goals_contribute_amount">Contribution amount (%1$s)</string>
+    <string name="goals_contribute_deduct_account">Also record expense from account</string>
+    <string name="goals_progress_label">%1$s / %2$s (%3$d%%)</string>
+    <string name="goals_stage_seed">Seed · Ready to grow</string>
+    <string name="goals_stage_sprout">Sprout · Great start</string>
+    <string name="goals_stage_stem">Growing · Steady habit</string>
+    <string name="goals_stage_bud">Budding · Almost there</string>
+    <string name="goals_stage_bloom">Bloomed · Goal reached!</string>
+    <string name="goals_empty">Plant your first savings goal and watch it grow with every contribution.</string>
+    <string name="goals_plant_cd">Savings growth plant at %1$d percent</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Categories</string>
+    <string name="categories_add_title">New category</string>
+    <string name="categories_edit_title">Edit category</string>
+    <string name="categories_field_name">Category name</string>
+    <string name="categories_field_icon">Icon</string>
+    <string name="categories_field_color">Color</string>
+    <string name="categories_expense_section">Expense categories</string>
+    <string name="categories_income_section">Income categories</string>
+
+    <!-- Default Seeded Categories & Accounts -->
+    <string name="default_account_cash">Cash</string>
+    <string name="default_account_bank">Bank Account</string>
+    <string name="default_account_business">Business Account</string>
+    <string name="default_cat_food">Food &amp; Dining</string>
+    <string name="default_cat_groceries">Groceries</string>
+    <string name="default_cat_transport">Transport</string>
+    <string name="default_cat_housing">Housing &amp; Bills</string>
+    <string name="default_cat_health">Health</string>
+    <string name="default_cat_leisure">Entertainment</string>
+    <string name="default_cat_shopping">Shopping</string>
+    <string name="default_cat_office">Office &amp; Tools</string>
+    <string name="default_cat_taxes">Taxes &amp; Fees</string>
+    <string name="default_cat_salary">Salary</string>
+    <string name="default_cat_freelance">Client Invoice</string>
+    <string name="default_cat_other_income">Other Income</string>
+
+    <!-- Recurring Rules -->
+    <string name="recurring_title">Recurring entries</string>
+    <string name="recurring_add_title">New recurring rule</string>
+    <string name="recurring_edit_title">Edit recurring rule</string>
+    <string name="recurring_frequency_label">Frequency</string>
+    <string name="recurring_freq_daily">Daily</string>
+    <string name="recurring_freq_weekly">Weekly</string>
+    <string name="recurring_freq_biweekly">Every 2 weeks</string>
+    <string name="recurring_freq_monthly">Monthly</string>
+    <string name="recurring_freq_yearly">Yearly</string>
+    <string name="recurring_next_due">Next due: %1$s</string>
+    <string name="recurring_auto_post">Post automatically on open</string>
+    <string name="recurring_empty">No recurring rules yet. Automate rent, subscriptions, or payroll.</string>
+    <string name="recurring_posted_snackbar">Recurring entry posted</string>
+
+    <!-- Settings Screen (4 Mandatory Simple Open Sections) -->
+    <string name="settings_title">Settings</string>
+
+    <!-- 1. Appearance -->
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_amoled">AMOLED Black</string>
+    <string name="settings_dynamic_color">Dynamic color (Material You)</string>
+    <string name="settings_dynamic_color_subtitle">Use wallpaper accent colors on Android 12+</string>
+
+    <!-- 2. Language -->
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_spanish">Español</string>
+
+    <!-- 3. App-Specific Settings -->
+    <string name="settings_section_finance">Simple Finance</string>
+    <string name="settings_currency_label">Main currency</string>
+    <string name="settings_exchange_rates_label">Saved exchange rates</string>
+    <string name="settings_exchange_rates_subtitle">Manage offline conversion rates for foreign purchases</string>
+    <string name="settings_categories_label">Manage categories</string>
+    <string name="settings_categories_subtitle">Customize expense and income icons and colors</string>
+    <string name="settings_recurring_label">Recurring rules</string>
+    <string name="settings_recurring_subtitle">Automate repeated bills, subscriptions, and income</string>
+
+    <!-- Security & App Lock -->
+    <string name="settings_security_label">App lock &amp; privacy</string>
+    <string name="settings_security_enabled">Protected with app PIN/password</string>
+    <string name="settings_security_disabled">Off · Tap to set a dedicated PIN or password</string>
+    <string name="settings_biometric_label">Unlock with biometrics</string>
+    <string name="settings_biometric_subtitle">Use fingerprint or face unlock alongside your app PIN</string>
+    <string name="settings_lock_timeout_label">Re-lock timeout</string>
+    <string name="settings_timeout_immediate">Immediately</string>
+    <string name="settings_timeout_30s">After 30 seconds</string>
+    <string name="settings_timeout_1m">After 1 minute</string>
+    <string name="settings_timeout_5m">After 5 minutes</string>
+    <string name="settings_timeout_15m">After 15 minutes</string>
+    <string name="settings_hide_recents_label">Hide content in recent apps</string>
+    <string name="settings_hide_recents_subtitle">Prevents screenshots and app switcher previews</string>
+    <string name="lock_setup_title">Set app PIN or password</string>
+    <string name="lock_setup_hint">Independent from your phone unlock screen (min. 4 characters).</string>
+    <string name="lock_field_passcode">PIN or password</string>
+    <string name="lock_field_confirm">Confirm PIN or password</string>
+    <string name="lock_error_too_short">Use at least 4 characters.</string>
+    <string name="lock_error_mismatch">Passcodes do not match.</string>
+    <string name="lock_error_wrong">Incorrect PIN or password.</string>
+    <string name="lock_screen_title">Simple Finance is locked</string>
+    <string name="lock_screen_subtitle">Enter your Simple Finance PIN or password to continue.</string>
+    <string name="lock_biometric_button">Use biometrics</string>
+    <string name="lock_biometric_prompt_title">Unlock Simple Finance</string>
+    <string name="lock_biometric_prompt_subtitle">Verify your identity to view your finances</string>
+    <string name="lock_biometric_negative">Use app passcode</string>
+
+    <!-- Encrypted Vault & CSV (SAF) -->
+    <string name="settings_vault_section">Encrypted vault &amp; data (Offline SAF)</string>
+    <string name="settings_vault_export">Export encrypted vault (.sfvault)</string>
+    <string name="settings_vault_export_subtitle">AES-256-GCM portable backup via Android file picker</string>
+    <string name="settings_vault_import">Restore from encrypted vault (.sfvault)</string>
+    <string name="settings_vault_import_subtitle">Decrypt and restore using your vault passphrase on any phone</string>
+    <string name="settings_csv_export">Export transactions (CSV)</string>
+    <string name="settings_csv_import">Import transactions (CSV)</string>
+    <string name="vault_export_dialog_title">Encrypt vault (.sfvault)</string>
+    <string name="vault_export_dialog_hint">Choose a vault passphrase. This passphrase derives the encryption key so you can decrypt the file on any new phone. Keep it safe—it cannot be recovered.</string>
+    <string name="vault_import_dialog_title">Decrypt vault (.sfvault)</string>
+    <string name="vault_import_dialog_hint">Enter the vault passphrase used when this backup was created. Restoring will replace current local data.</string>
+    <string name="vault_field_passphrase">Vault passphrase</string>
+    <string name="vault_field_confirm_passphrase">Confirm passphrase</string>
+    <string name="vault_error_short_passphrase">Use at least 6 characters for your vault passphrase.</string>
+    <string name="vault_export_success">Encrypted vault exported successfully.</string>
+    <string name="vault_import_success">Vault restored: %1$d accounts, %2$d transactions.</string>
+    <string name="vault_import_error">Could not decrypt vault. Check your passphrase or file integrity.</string>
+    <string name="csv_export_success">CSV exported successfully.</string>
+    <string name="csv_import_success">Imported %1$d transactions from CSV.</string>
+    <string name="csv_import_error">Could not read CSV file. Check its format.</string>
+    <string name="rates_dialog_title">Offline exchange rates</string>
+    <string name="rates_add_hint">Set how much 1 unit of a foreign currency equals in %1$s.</string>
+    <string name="rates_empty">No saved rates yet. Add one below or when entering a foreign purchase.</string>
+
+    <!-- 4. About -->
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_version">Simple Finance v%1$s · Simple Open · GPLv3</string>
+    <string name="settings_about_license">License: GNU General Public License v3.0</string>
+    <string name="settings_about_foss_note">100% Free &amp; Open Source software. Zero trackers, zero ads, zero proprietary services.</string>
+    <string name="settings_about_github">Source code on GitHub</string>
+    <string name="settings_about_github_url">https://github.com/maxtoxqui/SimpleFinance_Android</string>
+
+    <!-- Plurals -->
+    <plurals name="transactions_count">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="recurring_due_count">
+        <item quantity="one">%1$d recurring entry is due</item>
+        <item quantity="other">%1$d recurring entries are due</item>
+    </plurals>
+    <plurals name="accounts_count">
+        <item quantity="one">%1$d account</item>
+        <item quantity="other">%1$d accounts</item>
+    </plurals>
+</resources>

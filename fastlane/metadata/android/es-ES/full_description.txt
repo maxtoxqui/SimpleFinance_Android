@@ -1,0 +1,15 @@
+Simple Finance es una aplicación 100% Libre y de Código Abierto (GPLv3) para gestionar finanzas personales y gastos sin conexión. Parte de la suite Simple Open.
+
+Funciones principales:
+• Espacios separados Personal y Profesional con múltiples cuentas y resumen consolidado de saldo
+• Registro ágil de gastos, ingresos y transferencias entre cuentas, más dictado local por voz opcional (EN/ES)
+• Conversor offline de compras en moneda extranjera con tasas personalizables guardadas y cero permiso de internet
+• Resumen mensual con gráfica de dona por categoría, barras de ingresos vs. gastos y categorías personalizables
+• Presupuestos mensuales por categoría con alertas visuales al acercarse o superar el límite
+• Metas de ahorro con una planta geométrica minimalista que crece en 5 etapas conforme ahorras
+• Movimientos recurrentes programados (diario, semanal, quincenal, mensual y anual)
+• Respaldo y restauración en bóveda cifrada portable AES-256-GCM (.sfvault) vía Storage Access Framework (compatible con carpetas locales, Syncthing, Nextcloud o Drive sin SDKs propietarios)
+• Importación y exportación segura en formato CSV UTF-8
+• Bloqueo independiente con PIN o contraseña propia, biometría opcional, re-bloqueo configurable (inmediato por defecto) y ocultación en apps recientes
+• Material Design 3 con temas Sistema, Claro, Oscuro, Negro AMOLED, Material You opcional e idioma integrado en inglés y español
+• Cero anuncios, cero analíticas, cero rastreadores, cero permiso de internet y cero servicios propietarios

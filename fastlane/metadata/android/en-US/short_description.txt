@@ -1,0 +1,1 @@
+Private, offline personal finance & budget tracker with encrypted vault

@@ -1,0 +1,15 @@
+Simple Finance is a 100% Free & Open Source (GPLv3) offline personal finance and expense manager. Part of the Simple Open suite.
+
+Key features:
+• Separate Personal and Professional spaces with multiple accounts and a consolidated balance overview
+• Quick manual entry for expenses, income, and account transfers — plus optional local voice dictation (EN/ES)
+• Offline foreign currency converter with saved custom exchange rates and zero internet permission
+• Monthly spending donut chart, income vs. expense comparison, and customizable categories
+• Monthly category budgets with visual 80% warning and exceeded indicators
+• Gamified savings goals with a minimalist growing plant that evolves across 5 stages as you save
+• Scheduled recurring entries (daily, weekly, biweekly, monthly, yearly)
+• Portable AES-256-GCM encrypted vault (.sfvault) backup and restore via Android Storage Access Framework (works with local folders, Syncthing, Nextcloud, or Drive without proprietary SDKs)
+• Safe UTF-8 CSV export and import
+• Independent app PIN/password lock with optional biometrics, configurable re-lock timeout (Immediate by default), and recent-apps screen privacy
+• Material Design 3 with System, Light, Dark, AMOLED Black themes, optional Material You, and built-in English & Spanish languages
+• Zero ads, zero analytics, zero trackers, zero internet permission, and zero proprietary services
