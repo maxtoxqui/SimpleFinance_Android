@@ -3,6 +3,7 @@ package com.simpleopen.finance.ui.settings
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -392,7 +393,7 @@ fun SettingsScreen(
                     trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
                     onClick = {
                         runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(githubUrl)))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, githubUrl.toUri()))
                         }
                     },
                 )
