@@ -60,7 +60,8 @@ object CsvManager {
         csvContent: String,
         currencyCode: String,
     ): List<CsvTransactionRow> {
-        val lines = parseCsvLines(csvContent)
+        val sanitizedContent = csvContent.removePrefix("\uFEFF")
+        val lines = parseCsvLines(sanitizedContent)
         if (lines.isEmpty()) return emptyList()
 
         val hasHeader = lines.first().firstOrNull()?.lowercase()?.contains("date") == true ||
@@ -86,13 +87,13 @@ object CsvManager {
             val offset = if (hasSpaceCol) 1 else 0
             val typeRaw = fields.getOrNull(1 + offset)?.trim().orEmpty()
             val amountRaw = fields.getOrNull(2 + offset)?.trim().orEmpty()
-            val accountName = stripFormulaGuard(fields.getOrNull(3 + offset).orEmpty().trim())
-            val destAccountName = stripFormulaGuard(fields.getOrNull(4 + offset).orEmpty().trim())
+            val accountName = stripFormulaGuard(fields.getOrNull(3 + offset).orEmpty()).trim()
+            val destAccountName = stripFormulaGuard(fields.getOrNull(4 + offset).orEmpty()).trim()
                 .ifBlank { null }
-            val categoryName = stripFormulaGuard(fields.getOrNull(5 + offset).orEmpty().trim())
+            val categoryName = stripFormulaGuard(fields.getOrNull(5 + offset).orEmpty()).trim()
                 .ifBlank { null }
-            val title = stripFormulaGuard(fields.getOrNull(6 + offset).orEmpty().trim())
-            val note = stripFormulaGuard(fields.getOrNull(7 + offset).orEmpty().trim())
+            val title = stripFormulaGuard(fields.getOrNull(6 + offset).orEmpty()).trim()
+            val note = stripFormulaGuard(fields.getOrNull(7 + offset).orEmpty()).trim()
 
             val amountMinor = MoneyFormatter.parseToMinor(amountRaw, currencyCode)?.let { kotlin.math.abs(it) }
                 ?: continue
@@ -131,7 +132,7 @@ object CsvManager {
         val trimmedStart = raw.trimStart()
         val safe = if (
             trimmedStart.isNotEmpty() &&
-            trimmedStart[0] in charArrayOf('=', '+', '-', '@', '\t', '\r')
+            trimmedStart[0] in FORMULA_TRIGGER_CHARS
         ) {
             "'$raw"
         } else {
@@ -144,12 +145,18 @@ object CsvManager {
         }
     }
 
-    private fun stripFormulaGuard(value: String): String =
-        if (value.length >= 2 && value[0] == '\'' && value[1] in charArrayOf('=', '+', '-', '@')) {
-            value.substring(1)
-        } else {
-            value
+    private fun stripFormulaGuard(value: String): String {
+        if (value.startsWith("'")) {
+            val rest = value.substring(1)
+            val restTrimmed = rest.trimStart()
+            if (restTrimmed.isNotEmpty() && restTrimmed[0] in FORMULA_TRIGGER_CHARS) {
+                return rest
+            }
         }
+        return value
+    }
+
+    private val FORMULA_TRIGGER_CHARS = charArrayOf('=', '+', '-', '@', '\t', '\r')
 
     private fun parseCsvLines(content: String): List<List<String>> {
         val rows = mutableListOf<List<String>>()

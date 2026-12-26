@@ -44,7 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.simpleopen.finance.R
 import com.simpleopen.finance.data.local.AccountEntity
 import com.simpleopen.finance.data.local.BudgetEntity
 import com.simpleopen.finance.data.local.SavingsGoalEntity

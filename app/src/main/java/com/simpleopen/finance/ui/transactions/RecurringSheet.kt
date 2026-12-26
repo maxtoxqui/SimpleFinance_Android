@@ -43,7 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.simpleopen.finance.R
 import com.simpleopen.finance.data.local.CategoryEntity
 import com.simpleopen.finance.data.local.RecurringRuleEntity
 import com.simpleopen.finance.domain.model.AccountWithBalance

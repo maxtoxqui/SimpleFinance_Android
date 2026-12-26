@@ -2,7 +2,7 @@ package com.simpleopen.finance.data.repository
 
 import android.content.Context
 import androidx.room.withTransaction
-import com.example.R
+import com.simpleopen.finance.R
 import com.simpleopen.finance.data.csv.CsvManager
 import com.simpleopen.finance.data.local.AccountEntity
 import com.simpleopen.finance.data.local.BudgetEntity
@@ -50,6 +50,7 @@ class FinanceRepository(
 
     val accountsFlow: Flow<List<AccountEntity>> = accountDao.observeAll()
     val categoriesFlow: Flow<List<CategoryEntity>> = categoryDao.observeActive()
+    private val allCategoriesFlow: Flow<List<CategoryEntity>> = categoryDao.observeAll()
     val transactionsFlow: Flow<List<TransactionEntity>> = transactionDao.observeAll()
     val budgetsFlow: Flow<List<BudgetEntity>> = budgetDao.observeAll()
     val recurringRulesFlow: Flow<List<RecurringRuleEntity>> = recurringDao.observeAll()
@@ -95,7 +96,7 @@ class FinanceRepository(
     val transactionDetailsFlow: Flow<List<TransactionDetail>> = combine(
         transactionsFlow,
         accountsFlow,
-        categoriesFlow,
+        allCategoriesFlow,
     ) { transactions, accounts, categories ->
         val accountMap = accounts.associateBy { it.id }
         val categoryMap = categories.associateBy { it.id }
@@ -205,8 +206,8 @@ class FinanceRepository(
         }
     }
 
-    suspend fun deleteAccount(account: AccountEntity) = withContext(Dispatchers.IO) {
-        accountDao.delete(account)
+    suspend fun deleteAccountById(id: Long) = withContext(Dispatchers.IO) {
+        accountDao.deleteById(id)
     }
 
     // --- Categories ---
@@ -227,7 +228,8 @@ class FinanceRepository(
         if (transaction.id == 0L) {
             transactionDao.insert(transaction.copy(createdAt = now, updatedAt = now))
         } else {
-            transactionDao.update(transaction.copy(updatedAt = now))
+            val existingCreatedAt = transactionDao.getById(transaction.id)?.createdAt ?: transaction.createdAt
+            transactionDao.update(transaction.copy(createdAt = existingCreatedAt, updatedAt = now))
             transaction.id
         }
     }
@@ -241,8 +243,8 @@ class FinanceRepository(
         budgetDao.upsert(budget)
     }
 
-    suspend fun deleteBudget(budget: BudgetEntity) = withContext(Dispatchers.IO) {
-        budgetDao.delete(budget)
+    suspend fun deleteBudgetById(id: Long) = withContext(Dispatchers.IO) {
+        budgetDao.deleteById(id)
     }
 
     // --- Savings Goals ---
@@ -255,8 +257,8 @@ class FinanceRepository(
         }
     }
 
-    suspend fun deleteGoal(goal: SavingsGoalEntity) = withContext(Dispatchers.IO) {
-        goalDao.delete(goal)
+    suspend fun deleteGoalById(id: Long) = withContext(Dispatchers.IO) {
+        goalDao.deleteById(id)
     }
 
     suspend fun contributeToGoal(
@@ -423,6 +425,9 @@ class FinanceRepository(
     ): VaultRestoreSummary = withContext(Dispatchers.IO) {
         // Decrypt & authenticate completely BEFORE mutating local Room state
         val snapshot = VaultCryptoManager.decrypt(vaultBytes, passphrase)
+        require(snapshot.schemaVersion in 1..CURRENT_VAULT_SCHEMA_VERSION) {
+            "Unsupported vault schema version: ${snapshot.schemaVersion}"
+        }
         database.withTransaction {
             transactionDao.clearAll()
             budgetDao.clearAll()
@@ -546,6 +551,8 @@ class FinanceRepository(
     }
 
     companion object {
+        const val CURRENT_VAULT_SCHEMA_VERSION = 1
+
         fun nextDueEpochDay(currentEpochDay: Long, frequency: RecurrenceFrequency): Long {
             val date = LocalDate.ofEpochDay(currentEpochDay)
             val next = when (frequency) {

@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.BusinessCenter
@@ -31,11 +33,9 @@ import androidx.compose.material.icons.rounded.LocalGroceryStore
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,7 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.simpleopen.finance.R
 import com.simpleopen.finance.domain.model.AccountType
 import com.simpleopen.finance.domain.model.CategorySpending
 import com.simpleopen.finance.domain.model.LedgerSpace
@@ -86,10 +86,10 @@ object FinanceIconCatalog {
         "leisure" to Icons.Rounded.Movie,
         "shopping" to Icons.Rounded.ShoppingBag,
         "office" to Icons.Rounded.Work,
-        "taxes" to Icons.Rounded.ReceiptLong,
+        "taxes" to Icons.AutoMirrored.Rounded.ReceiptLong,
         "salary" to Icons.Rounded.Payments,
         "freelance" to Icons.Rounded.BusinessCenter,
-        "other_income" to Icons.Rounded.TrendingUp,
+        "other_income" to Icons.AutoMirrored.Rounded.TrendingUp,
         "savings" to Icons.Rounded.Savings,
         "wallet" to Icons.Rounded.AccountBalanceWallet,
         "category" to Icons.Rounded.Category,
@@ -117,10 +117,10 @@ object FinanceIconCatalog {
         "leisure" -> Icons.Rounded.Movie
         "shopping" -> Icons.Rounded.ShoppingBag
         "office", "work" -> Icons.Rounded.Work
-        "taxes" -> Icons.Rounded.ReceiptLong
+        "taxes" -> Icons.AutoMirrored.Rounded.ReceiptLong
         "salary", "cash" -> Icons.Rounded.Payments
         "freelance" -> Icons.Rounded.BusinessCenter
-        "other_income", "investment" -> Icons.Rounded.TrendingUp
+        "other_income", "investment" -> Icons.AutoMirrored.Rounded.TrendingUp
         "savings" -> Icons.Rounded.Savings
         "bank", "checking" -> Icons.Rounded.AccountBalance
         "credit" -> Icons.Rounded.CreditCard
@@ -134,7 +134,7 @@ object FinanceIconCatalog {
         AccountType.CHECKING -> Icons.Rounded.AccountBalance
         AccountType.SAVINGS -> Icons.Rounded.Savings
         AccountType.CREDIT -> Icons.Rounded.CreditCard
-        AccountType.INVESTMENT -> Icons.Rounded.TrendingUp
+        AccountType.INVESTMENT -> Icons.AutoMirrored.Rounded.TrendingUp
         AccountType.OTHER -> Icons.Rounded.AccountBalanceWallet
     }
 }

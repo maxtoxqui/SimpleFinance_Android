@@ -1,11 +1,11 @@
 # Simple Finance
 
-**A 100% Free & Open Source (GPLv3), local-first personal & professional finance manager for Android — part of the Simple Open suite.**
+**Simple Finance is a 100% Free & Open Source (GNU GPLv3), local-first personal & professional finance manager for Android, part of the Simple Open suite.**
 
 - **Package ID:** `com.simpleopen.finance`
-- **License:** GNU General Public License v3.0 (GPLv3) — place the unmodified full text of [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.txt) in `LICENSE` at the repository root.
-- **Minimum SDK:** Android 10 (API 29)
-- **FOSS Privacy:** Zero `INTERNET` permission, zero storage permissions (SAF only), zero ads, zero trackers, zero analytics, zero Firebase or Google Play Services.
+- **License:** [GNU General Public License v3.0](LICENSE)
+- **Minimum Android Version:** Android 10 (API 29) · Target SDK 35
+- **Privacy & FOSS:** Zero `INTERNET` permission, zero storage permissions (SAF only), zero proprietary services, zero Google Play Services, zero Firebase, zero ads, zero trackers, F-Droid ready.
 
 ## Features (v0.1.0)
 
@@ -23,7 +23,7 @@
 
 ## Building from Source
 
-Requirements: **JDK 21** and Android SDK.
+Requirements: **JDK 21**, **Android SDK Platform 35**, and **Build-Tools 35.0.0**.
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -34,4 +34,5 @@ Requirements: **JDK 21** and Android SDK.
 ## License
 
 > Copyright (C) 2026 Simple Open Contributors
+>
 > This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE) for the full text.

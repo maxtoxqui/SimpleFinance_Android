@@ -156,7 +156,14 @@ data class SavingsGoalProgress(
         get() = if (targetAmountMinor <= 0L) 0f else (savedAmountMinor.toFloat() / targetAmountMinor.toFloat()).coerceIn(0f, 1f)
 
     val percent: Int
-        get() = if (targetAmountMinor <= 0L) 0 else ((savedAmountMinor * 100L) / targetAmountMinor).toInt().coerceAtLeast(0)
+        get() {
+            if (targetAmountMinor <= 0L || savedAmountMinor <= 0L) return 0
+            return BigDecimal.valueOf(savedAmountMinor)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(targetAmountMinor), 0, RoundingMode.DOWN)
+                .toInt()
+                .coerceAtLeast(0)
+        }
 
     val stage: PlantStage
         get() = PlantStage.fromPercent(percent)
@@ -199,8 +206,7 @@ object MoneyFormatter {
     }
 
     fun minorToEditableString(amountMinor: Long, currencyCode: String): String {
-        val currency = runCatching { Currency.getInstance(currencyCode) }.getOrNull()
-        val fractionDigits = currency?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
+        val fractionDigits = fractionDigitsFor(currencyCode)
         val divisor = BigDecimal.TEN.pow(fractionDigits)
         return BigDecimal.valueOf(amountMinor)
             .divide(divisor, fractionDigits, RoundingMode.HALF_UP)
@@ -209,22 +215,22 @@ object MoneyFormatter {
     }
 
     fun parseToMinor(raw: String, currencyCode: String): Long? {
-        val cleaned = raw.trim().replace(",", ".").replace(" ", "")
-        if (cleaned.isEmpty()) return null
-        val decimal = cleaned.toBigDecimalOrNull() ?: return null
-        val currency = runCatching { Currency.getInstance(currencyCode) }.getOrNull()
-        val fractionDigits = currency?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
+        val decimal = parseFlexibleDecimal(raw) ?: return null
+        val fractionDigits = fractionDigitsFor(currencyCode)
         val multiplier = BigDecimal.TEN.pow(fractionDigits)
-        return decimal.multiply(multiplier).setScale(0, RoundingMode.HALF_UP).toLong()
+        return runCatching {
+            decimal.multiply(multiplier).setScale(0, RoundingMode.HALF_UP).longValueExact()
+        }.getOrNull()
     }
 
     fun parseRateToMicros(raw: String): Long? {
-        val cleaned = raw.trim().replace(",", ".").replace(" ", "")
-        val decimal = cleaned.toBigDecimalOrNull() ?: return null
+        val decimal = parseFlexibleDecimal(raw) ?: return null
         if (decimal <= BigDecimal.ZERO) return null
-        return decimal.multiply(BigDecimal.valueOf(RATE_SCALE))
-            .setScale(0, RoundingMode.HALF_UP)
-            .toLong()
+        return runCatching {
+            decimal.multiply(BigDecimal.valueOf(RATE_SCALE))
+                .setScale(0, RoundingMode.HALF_UP)
+                .longValueExact()
+        }.getOrNull()
     }
 
     fun formatRateMicros(rateMicros: Long): String {
@@ -241,17 +247,53 @@ object MoneyFormatter {
         rateToMainMicros: Long,
     ): Long {
         if (foreignAmountMinor <= 0L || rateToMainMicros <= 0L) return 0L
-        val foreignDigits = runCatching { Currency.getInstance(foreignCurrencyCode).defaultFractionDigits }
-            .getOrDefault(2).coerceAtLeast(0)
-        val mainDigits = runCatching { Currency.getInstance(mainCurrencyCode).defaultFractionDigits }
-            .getOrDefault(2).coerceAtLeast(0)
+        val foreignDigits = fractionDigitsFor(foreignCurrencyCode)
+        val mainDigits = fractionDigitsFor(mainCurrencyCode)
         val foreignMajor = BigDecimal.valueOf(foreignAmountMinor)
             .divide(BigDecimal.TEN.pow(foreignDigits), 8, RoundingMode.HALF_UP)
         val rate = BigDecimal.valueOf(rateToMainMicros)
             .divide(BigDecimal.valueOf(RATE_SCALE), 8, RoundingMode.HALF_UP)
         val mainMajor = foreignMajor.multiply(rate)
-        return mainMajor.multiply(BigDecimal.TEN.pow(mainDigits))
-            .setScale(0, RoundingMode.HALF_UP)
-            .toLong()
+        return runCatching {
+            mainMajor.multiply(BigDecimal.TEN.pow(mainDigits))
+                .setScale(0, RoundingMode.HALF_UP)
+                .longValueExact()
+        }.getOrDefault(0L)
+    }
+
+    private fun fractionDigitsFor(currencyCode: String): Int =
+        runCatching { Currency.getInstance(currencyCode).defaultFractionDigits }
+            .getOrDefault(2)
+            .coerceAtLeast(0)
+
+    /**
+     * Parses user-entered decimal strings with optional spaces and locale-style thousands/decimal separators
+     * (e.g. "1,234.56", "1.234,56", "150,50", "150.50", "1 200").
+     */
+    private fun parseFlexibleDecimal(raw: String): BigDecimal? {
+        val compact = raw.trim().replace(" ", "").replace("\u00A0", "")
+        if (compact.isEmpty()) return null
+        val lastDot = compact.lastIndexOf('.')
+        val lastComma = compact.lastIndexOf(',')
+        val normalized = when {
+            lastDot >= 0 && lastComma >= 0 -> {
+                if (lastDot > lastComma) {
+                    compact.replace(",", "")
+                } else {
+                    compact.replace(".", "").replace(",", ".")
+                }
+            }
+            lastComma >= 0 -> {
+                val commaCount = compact.count { it == ',' }
+                val digitsAfter = compact.length - lastComma - 1
+                if (commaCount > 1 || (digitsAfter == 3 && compact.substringBefore(',').isNotEmpty())) {
+                    compact.replace(",", "")
+                } else {
+                    compact.replace(",", ".")
+                }
+            }
+            else -> compact
+        }
+        return normalized.toBigDecimalOrNull()
     }
 }

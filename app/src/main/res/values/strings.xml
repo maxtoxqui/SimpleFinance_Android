@@ -245,6 +245,8 @@
     <string name="lock_biometric_prompt_title">Unlock Simple Finance</string>
     <string name="lock_biometric_prompt_subtitle">Verify your identity to view your finances</string>
     <string name="lock_biometric_negative">Use app passcode</string>
+    <string name="lock_disable_title">Disable app lock</string>
+    <string name="lock_disable_hint">Enter your current Simple Finance PIN or password to turn off app lock.</string>
 
     <!-- Encrypted Vault & CSV (SAF) -->
     <string name="settings_vault_section">Encrypted vault &amp; data (Offline SAF)</string>

@@ -15,8 +15,8 @@ import com.simpleopen.finance.data.preferences.UserPreferences
 import com.simpleopen.finance.data.preferences.UserPreferencesRepository
 import com.simpleopen.finance.data.repository.FinanceRepository
 import com.simpleopen.finance.data.repository.VaultRestoreSummary
+import com.simpleopen.finance.data.security.AppLockSessionManager
 import com.simpleopen.finance.data.security.PasscodeHasher
-import com.simpleopen.finance.di.AppLockSessionManager
 import com.simpleopen.finance.domain.model.AccountWithBalance
 import com.simpleopen.finance.domain.model.BudgetStatus
 import com.simpleopen.finance.domain.model.CategorySpending
@@ -28,19 +28,21 @@ import com.simpleopen.finance.domain.model.TransactionType
 import com.simpleopen.finance.simpleopen.i18n.AppLanguage
 import com.simpleopen.finance.simpleopen.i18n.LocaleManager
 import com.simpleopen.finance.simpleopen.theme.ThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
 data class FinanceUiState(
+    val isPreferencesLoaded: Boolean = false,
     val preferences: UserPreferences = UserPreferences(),
     val spaceFilter: SpaceFilter = SpaceFilter.ALL,
     val selectedMonth: YearMonth = YearMonth.now(),
@@ -101,6 +103,7 @@ class FinanceViewModel(
 
     private val _lastDeletedTransaction = MutableStateFlow<TransactionEntity?>(null)
     val isLocked: StateFlow<Boolean> = lockSessionManager.isLocked
+    val hasUnlockedInSession: StateFlow<Boolean> = lockSessionManager.hasUnlockedInSession
 
     private val coreDataFlow = combine(
         preferencesRepository.preferencesFlow,
@@ -224,6 +227,7 @@ class FinanceViewModel(
         }
 
         FinanceUiState(
+            isPreferencesLoaded = true,
             preferences = core.preferences,
             spaceFilter = filter.spaceFilter,
             selectedMonth = filter.selectedMonth,
@@ -334,18 +338,7 @@ class FinanceViewModel(
 
     fun deleteAccount(account: AccountWithBalance) {
         viewModelScope.launch {
-            repository.deleteAccount(
-                AccountEntity(
-                    id = account.id,
-                    name = account.name,
-                    space = account.space,
-                    type = account.type,
-                    initialBalanceMinor = account.initialBalanceMinor,
-                    iconKey = account.iconKey,
-                    colorArgb = account.colorArgb,
-                    isArchived = account.isArchived,
-                ),
-            )
+            repository.deleteAccountById(account.id)
         }
     }
 
@@ -365,15 +358,7 @@ class FinanceViewModel(
 
     fun deleteBudget(budgetStatus: BudgetStatus) {
         viewModelScope.launch {
-            repository.deleteBudget(
-                BudgetEntity(
-                    id = budgetStatus.budgetId,
-                    space = budgetStatus.space,
-                    categoryId = budgetStatus.categoryId,
-                    yearMonth = budgetStatus.yearMonth,
-                    limitMinor = budgetStatus.limitMinor,
-                ),
-            )
+            repository.deleteBudgetById(budgetStatus.budgetId)
         }
     }
 
@@ -384,19 +369,7 @@ class FinanceViewModel(
 
     fun deleteGoal(goal: SavingsGoalProgress) {
         viewModelScope.launch {
-            repository.deleteGoal(
-                SavingsGoalEntity(
-                    id = goal.id,
-                    space = goal.space,
-                    name = goal.name,
-                    targetAmountMinor = goal.targetAmountMinor,
-                    savedAmountMinor = goal.savedAmountMinor,
-                    linkedAccountId = goal.linkedAccountId,
-                    targetEpochDay = goal.targetEpochDay,
-                    colorArgb = goal.colorArgb,
-                    isCompleted = goal.isCompleted,
-                ),
-            )
+            repository.deleteGoalById(goal.id)
         }
     }
 
@@ -465,30 +438,46 @@ class FinanceViewModel(
     // --- App Lock & Privacy ---
     fun enableAppLock(passcode: String) {
         viewModelScope.launch {
-            val chars = passcode.toCharArray()
-            val hash = PasscodeHasher.hashPasscode(chars)
-            chars.fill('\u0000')
+            val hash = withContext(Dispatchers.Default) {
+                val chars = passcode.toCharArray()
+                try {
+                    PasscodeHasher.hashPasscode(chars)
+                } finally {
+                    chars.fill('\u0000')
+                }
+            }
             preferencesRepository.setAppLock(enabled = true, passcodeHash = hash)
             lockSessionManager.markUnlocked()
         }
     }
 
-    fun disableAppLock() {
-        viewModelScope.launch {
+    suspend fun verifyAndDisableAppLock(passcode: String): Boolean {
+        val verified = verifyPasscodeOffMain(passcode)
+        if (verified) {
             preferencesRepository.setAppLock(enabled = false, passcodeHash = "")
             lockSessionManager.disableLock()
         }
+        return verified
     }
 
-    fun verifyAndUnlock(passcode: String): Boolean {
-        val storedHash = uiState.value.preferences.appLockHash
-        val chars = passcode.toCharArray()
-        val ok = PasscodeHasher.verifyPasscode(chars, storedHash)
-        chars.fill('\u0000')
-        if (ok) {
+    suspend fun verifyAndUnlock(passcode: String): Boolean {
+        val verified = verifyPasscodeOffMain(passcode)
+        if (verified) {
             lockSessionManager.markUnlocked()
         }
-        return ok
+        return verified
+    }
+
+    private suspend fun verifyPasscodeOffMain(passcode: String): Boolean {
+        val storedHash = uiState.value.preferences.appLockHash
+        return withContext(Dispatchers.Default) {
+            val chars = passcode.toCharArray()
+            try {
+                PasscodeHasher.verifyPasscode(chars, storedHash)
+            } finally {
+                chars.fill('\u0000')
+            }
+        }
     }
 
     fun unlockWithBiometric() {

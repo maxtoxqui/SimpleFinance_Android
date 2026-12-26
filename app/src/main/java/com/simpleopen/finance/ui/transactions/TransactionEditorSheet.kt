@@ -61,7 +61,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.R
+import com.simpleopen.finance.R
 import com.simpleopen.finance.data.local.AccountEntity
 import com.simpleopen.finance.data.local.CategoryEntity
 import com.simpleopen.finance.data.local.ExchangeRateEntity
@@ -155,7 +155,7 @@ fun TransactionEditorSheet(
         )
     }
     val rateMap = remember(savedRates) { savedRates.associateBy { it.currencyCode.uppercase() } }
-    var rateText by remember(editing, foreignCurrency) {
+    var rateText by remember(editing) {
         mutableStateOf(
             editing?.exchangeRateMicros?.let { MoneyFormatter.formatRateMicros(it) }
                 ?: rateMap[foreignCurrency.uppercase()]?.let { MoneyFormatter.formatRateMicros(it.rateToMainMicros) }
@@ -255,7 +255,7 @@ fun TransactionEditorSheet(
                                         RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                                         RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                                     )
-                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
                                     putExtra(RecognizerIntent.EXTRA_PROMPT, voicePromptText)
                                 }
                                 speechLauncher.launch(intent)
@@ -636,6 +636,7 @@ fun TransactionEditorSheet(
                         accountId = account.id,
                         destinationAccountId = if (txType == TransactionType.TRANSFER) destAccountId else null,
                         categoryId = if (txType == TransactionType.TRANSFER) null else selectedCategoryId,
+                        savingsGoalId = editing?.savingsGoalId,
                         title = title.trim(),
                         note = note.trim(),
                         timestampEpochMillis = timestampMillis,

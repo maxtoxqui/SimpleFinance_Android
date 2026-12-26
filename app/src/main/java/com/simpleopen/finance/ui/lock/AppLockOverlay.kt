@@ -1,7 +1,10 @@
 package com.simpleopen.finance.ui.lock
 
+import androidx.activity.compose.BackHandler
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
@@ -28,30 +33,40 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.example.R
+import com.simpleopen.finance.R
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppLockOverlay(
     biometricEnabled: Boolean,
-    onVerifyPasscode: (String) -> Boolean,
+    onVerifyPasscode: suspend (String) -> Boolean,
     onBiometricUnlocked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
+    val scope = rememberCoroutineScope()
     var passcode by remember { mutableStateOf("") }
     var wrongError by remember { mutableStateOf(false) }
+    var isVerifying by remember { mutableStateOf(false) }
+
+    // Prevent Back button from dismissing or navigating underlying screens while locked.
+    BackHandler(enabled = true) {
+        activity?.moveTaskToBack(true)
+    }
 
     val canUseBiometric = remember(context, biometricEnabled) {
         if (!biometricEnabled || activity == null) {
@@ -89,6 +104,22 @@ fun AppLockOverlay(
         prompt.authenticate(info)
     }
 
+    fun submitPasscode() {
+        if (isVerifying || passcode.isEmpty()) return
+        val attempt = passcode
+        isVerifying = true
+        scope.launch {
+            val unlocked = onVerifyPasscode(attempt)
+            isVerifying = false
+            if (unlocked) {
+                passcode = ""
+                wrongError = false
+            } else {
+                wrongError = true
+            }
+        }
+    }
+
     LaunchedEffect(canUseBiometric) {
         if (canUseBiometric) {
             launchBiometric()
@@ -99,6 +130,11 @@ fun AppLockOverlay(
         color = MaterialTheme.colorScheme.background,
         modifier = modifier
             .fillMaxSize()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            )
             .testTag("app_lock_overlay"),
     ) {
         Column(
@@ -146,7 +182,10 @@ fun AppLockOverlay(
                     label = { Text(stringResource(R.string.lock_field_passcode)) },
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
+                    enabled = !isVerifying,
                     isError = wrongError,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submitPasscode() }),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -160,14 +199,8 @@ fun AppLockOverlay(
                     )
                 }
                 Button(
-                    onClick = {
-                        if (onVerifyPasscode(passcode)) {
-                            passcode = ""
-                            wrongError = false
-                        } else {
-                            wrongError = true
-                        }
-                    },
+                    onClick = { submitPasscode() },
+                    enabled = !isVerifying && passcode.isNotEmpty(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
@@ -179,6 +212,7 @@ fun AppLockOverlay(
                 if (canUseBiometric) {
                     OutlinedButton(
                         onClick = { launchBiometric() },
+                        enabled = !isVerifying,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)

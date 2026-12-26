@@ -245,6 +245,8 @@
     <string name="lock_biometric_prompt_title">Desbloquear Simple Finance</string>
     <string name="lock_biometric_prompt_subtitle">Verifica tu identidad para ver tus finanzas</string>
     <string name="lock_biometric_negative">Usar clave de la app</string>
+    <string name="lock_disable_title">Desactivar bloqueo</string>
+    <string name="lock_disable_hint">Ingresa tu PIN o contraseña actual de Simple Finance para desactivar el bloqueo.</string>
 
     <!-- Encrypted Vault & CSV (SAF) -->
     <string name="settings_vault_section">Bóveda encriptada y datos (SAF offline)</string>

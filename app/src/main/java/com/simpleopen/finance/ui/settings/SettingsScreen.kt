@@ -64,8 +64,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.example.BuildConfig
-import com.example.R
+import com.simpleopen.finance.BuildConfig
+import com.simpleopen.finance.R
 import com.simpleopen.finance.data.local.ExchangeRateEntity
 import com.simpleopen.finance.data.preferences.LockTimeoutOption
 import com.simpleopen.finance.data.repository.VaultRestoreSummary
@@ -91,7 +91,7 @@ fun SettingsScreen(
     onOpenCategories: () -> Unit,
     onOpenRecurring: () -> Unit,
     onEnableAppLock: (String) -> Unit,
-    onDisableAppLock: () -> Unit,
+    onVerifyAndDisableAppLock: suspend (String) -> Boolean,
     onBiometricChange: (Boolean) -> Unit,
     onLockTimeoutChange: (LockTimeoutOption) -> Unit,
     onHideInRecentsChange: (Boolean) -> Unit,
@@ -109,6 +109,7 @@ fun SettingsScreen(
     var showCurrencyDialog by remember { mutableStateOf(false) }
     var showRatesDialog by remember { mutableStateOf(false) }
     var showLockSetupDialog by remember { mutableStateOf(false) }
+    var showLockDisableDialog by remember { mutableStateOf(false) }
     var showTimeoutDialog by remember { mutableStateOf(false) }
     var showVaultExportDialog by remember { mutableStateOf(false) }
     var pendingVaultExportPassphrase by remember { mutableStateOf<String?>(null) }
@@ -325,7 +326,7 @@ fun SettingsScreen(
                     ),
                     onClick = {
                         if (prefs.appLockEnabled) {
-                            onDisableAppLock()
+                            showLockDisableDialog = true
                         } else {
                             showLockSetupDialog = true
                         }
@@ -488,6 +489,19 @@ fun SettingsScreen(
                 showLockSetupDialog = false
             },
             onDismiss = { showLockSetupDialog = false },
+        )
+    }
+
+    if (showLockDisableDialog) {
+        VerifyDisableLockDialog(
+            onVerifyAndDisable = { passcode ->
+                val ok = onVerifyAndDisableAppLock(passcode)
+                if (ok) {
+                    showLockDisableDialog = false
+                }
+                ok
+            },
+            onDismiss = { showLockDisableDialog = false },
         )
     }
 
@@ -731,6 +745,74 @@ private fun SetupAppLockDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun VerifyDisableLockDialog(
+    onVerifyAndDisable: suspend (String) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var passcode by remember { mutableStateOf("") }
+    var wrongError by remember { mutableStateOf(false) }
+    var isVerifying by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (!isVerifying) onDismiss() },
+        title = { Text(stringResource(R.string.lock_disable_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.lock_disable_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = passcode,
+                    onValueChange = {
+                        passcode = it
+                        wrongError = false
+                    },
+                    label = { Text(stringResource(R.string.lock_field_passcode)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !isVerifying,
+                    isError = wrongError,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (wrongError) {
+                    Text(
+                        text = stringResource(R.string.lock_error_wrong),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !isVerifying && passcode.isNotEmpty(),
+                onClick = {
+                    val attempt = passcode
+                    isVerifying = true
+                    scope.launch {
+                        val disabled = onVerifyAndDisable(attempt)
+                        isVerifying = false
+                        if (!disabled) {
+                            wrongError = true
+                        }
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.action_disable))
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !isVerifying, onClick = onDismiss) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
