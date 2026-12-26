@@ -261,7 +261,8 @@ fun SimpleFinanceNavHost(
                     composable<PlanningRoute> {
                         PlanningScreen(
                             uiState = uiState,
-                            initialTab = planningInitialTab,
+                            selectedTab = planningInitialTab,
+                            onSelectTab = { planningInitialTab = it },
                             onSpaceFilterChange = viewModel::setSpaceFilter,
                             onPreviousMonth = viewModel::previousMonth,
                             onNextMonth = viewModel::nextMonth,

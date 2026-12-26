@@ -14,6 +14,7 @@ import com.simpleopen.finance.data.local.SimpleFinanceDatabase
 import com.simpleopen.finance.data.local.TransactionEntity
 import com.simpleopen.finance.data.vault.VaultCryptoManager
 import com.simpleopen.finance.data.vault.VaultSnapshot
+import com.simpleopen.finance.domain.FinanceAnalytics
 import com.simpleopen.finance.domain.model.AccountType
 import com.simpleopen.finance.domain.model.AccountWithBalance
 import com.simpleopen.finance.domain.model.CategoryType
@@ -59,75 +60,15 @@ class FinanceRepository(
     val accountsWithBalanceFlow: Flow<List<AccountWithBalance>> = combine(
         accountsFlow,
         transactionsFlow,
-    ) { accounts, transactions ->
-        val deltaByAccount = mutableMapOf<Long, Long>()
-        for (tx in transactions) {
-            when (tx.type) {
-                TransactionType.EXPENSE -> {
-                    deltaByAccount[tx.accountId] = (deltaByAccount[tx.accountId] ?: 0L) - tx.amountMinor
-                }
-                TransactionType.INCOME -> {
-                    deltaByAccount[tx.accountId] = (deltaByAccount[tx.accountId] ?: 0L) + tx.amountMinor
-                }
-                TransactionType.TRANSFER -> {
-                    deltaByAccount[tx.accountId] = (deltaByAccount[tx.accountId] ?: 0L) - tx.amountMinor
-                    val destId = tx.destinationAccountId
-                    if (destId != null) {
-                        deltaByAccount[destId] = (deltaByAccount[destId] ?: 0L) + tx.amountMinor
-                    }
-                }
-            }
-        }
-        accounts.map { acc ->
-            AccountWithBalance(
-                id = acc.id,
-                name = acc.name,
-                space = acc.space,
-                type = acc.type,
-                initialBalanceMinor = acc.initialBalanceMinor,
-                currentBalanceMinor = acc.initialBalanceMinor + (deltaByAccount[acc.id] ?: 0L),
-                iconKey = acc.iconKey,
-                colorArgb = acc.colorArgb,
-                isArchived = acc.isArchived,
-            )
-        }
-    }
+        FinanceAnalytics::computeAccountBalances,
+    )
 
     val transactionDetailsFlow: Flow<List<TransactionDetail>> = combine(
         transactionsFlow,
         accountsFlow,
         allCategoriesFlow,
-    ) { transactions, accounts, categories ->
-        val accountMap = accounts.associateBy { it.id }
-        val categoryMap = categories.associateBy { it.id }
-        transactions.map { tx ->
-            val account = accountMap[tx.accountId]
-            val destAccount = tx.destinationAccountId?.let { accountMap[it] }
-            val category = tx.categoryId?.let { categoryMap[it] }
-            TransactionDetail(
-                id = tx.id,
-                space = tx.space,
-                type = tx.type,
-                amountMinor = tx.amountMinor,
-                originalCurrencyCode = tx.originalCurrencyCode,
-                originalAmountMinor = tx.originalAmountMinor,
-                exchangeRateMicros = tx.exchangeRateMicros,
-                accountId = tx.accountId,
-                accountName = account?.name ?: "",
-                destinationAccountId = tx.destinationAccountId,
-                destinationAccountName = destAccount?.name,
-                categoryId = tx.categoryId,
-                categoryName = category?.name,
-                categoryIconKey = category?.iconKey,
-                categoryColorArgb = category?.colorArgb,
-                savingsGoalId = tx.savingsGoalId,
-                title = tx.title,
-                note = tx.note,
-                timestampEpochMillis = tx.timestampEpochMillis,
-                recurringRuleId = tx.recurringRuleId,
-            )
-        }
-    }
+        FinanceAnalytics::enrichTransactions,
+    )
 
     val savingsGoalsFlow: Flow<List<SavingsGoalProgress>> = goalDao.observeAll().map { goals ->
         goals.map { g ->
@@ -454,35 +395,11 @@ class FinanceRepository(
 
     // --- CSV Export & Import ---
     suspend fun exportCsv(currencyCode: String): String = withContext(Dispatchers.IO) {
-        val accounts = accountDao.getAllSnapshot().associateBy { it.id }
-        val categories = categoryDao.getAllSnapshot().associateBy { it.id }
-        val transactions = transactionDao.getAllSnapshot().map { tx ->
-            val acc = accounts[tx.accountId]
-            val dest = tx.destinationAccountId?.let { accounts[it] }
-            val cat = tx.categoryId?.let { categories[it] }
-            TransactionDetail(
-                id = tx.id,
-                space = tx.space,
-                type = tx.type,
-                amountMinor = tx.amountMinor,
-                originalCurrencyCode = tx.originalCurrencyCode,
-                originalAmountMinor = tx.originalAmountMinor,
-                exchangeRateMicros = tx.exchangeRateMicros,
-                accountId = tx.accountId,
-                accountName = acc?.name.orEmpty(),
-                destinationAccountId = tx.destinationAccountId,
-                destinationAccountName = dest?.name,
-                categoryId = tx.categoryId,
-                categoryName = cat?.name,
-                categoryIconKey = cat?.iconKey,
-                categoryColorArgb = cat?.colorArgb,
-                savingsGoalId = tx.savingsGoalId,
-                title = tx.title,
-                note = tx.note,
-                timestampEpochMillis = tx.timestampEpochMillis,
-                recurringRuleId = tx.recurringRuleId,
-            )
-        }
+        val transactions = FinanceAnalytics.enrichTransactions(
+            transactions = transactionDao.getAllSnapshot(),
+            accounts = accountDao.getAllSnapshot(),
+            categories = categoryDao.getAllSnapshot(),
+        )
         CsvManager.exportTransactions(transactions, currencyCode)
     }
 

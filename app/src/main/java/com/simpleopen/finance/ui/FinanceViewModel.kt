@@ -17,6 +17,7 @@ import com.simpleopen.finance.data.repository.FinanceRepository
 import com.simpleopen.finance.data.repository.VaultRestoreSummary
 import com.simpleopen.finance.data.security.AppLockSessionManager
 import com.simpleopen.finance.data.security.PasscodeHasher
+import com.simpleopen.finance.domain.FinanceAnalytics
 import com.simpleopen.finance.domain.model.AccountWithBalance
 import com.simpleopen.finance.domain.model.BudgetStatus
 import com.simpleopen.finance.domain.model.CategorySpending
@@ -39,7 +40,6 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 
 data class FinanceUiState(
     val isPreferencesLoaded: Boolean = false,
@@ -137,37 +137,19 @@ class FinanceViewModel(
         secondaryDataFlow,
         filterFlow,
     ) { core, secondary, filter ->
-        val zone = ZoneId.systemDefault()
-        val activeAccounts = core.accounts.filter { !it.isArchived }
+        val activeAccounts = core.accounts.filterNot { it.isArchived }
         val filteredAccounts = activeAccounts.filter { filter.spaceFilter.matches(it.space) }
 
-        val personalBalance = activeAccounts
-            .filter { it.space == LedgerSpace.PERSONAL }
-            .sumOf { it.currentBalanceMinor }
-        val professionalBalance = activeAccounts
-            .filter { it.space == LedgerSpace.PROFESSIONAL }
-            .sumOf { it.currentBalanceMinor }
-        val totalBalance = filteredAccounts.sumOf { it.currentBalanceMinor }
-
-        val monthStart = filter.selectedMonth.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val monthEnd = filter.selectedMonth.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-
-        val monthTxs = core.transactions.filter { tx ->
-            filter.spaceFilter.matches(tx.space) &&
-                tx.timestampEpochMillis >= monthStart &&
-                tx.timestampEpochMillis < monthEnd
-        }
-
-        val queryLower = filter.searchQuery.trim().lowercase()
-        val filteredMonthTxs = monthTxs.filter { tx ->
-            val typeOk = filter.typeFilter == null || tx.type == filter.typeFilter
-            val queryOk = queryLower.isEmpty() ||
-                tx.title.lowercase().contains(queryLower) ||
-                tx.note.lowercase().contains(queryLower) ||
-                (tx.categoryName?.lowercase()?.contains(queryLower) == true) ||
-                tx.accountName.lowercase().contains(queryLower)
-            typeOk && queryOk
-        }
+        val monthTxs = FinanceAnalytics.transactionsForMonth(
+            transactions = core.transactions,
+            spaceFilter = filter.spaceFilter,
+            month = filter.selectedMonth,
+        )
+        val filteredMonthTxs = FinanceAnalytics.filterTransactions(
+            monthTransactions = monthTxs,
+            searchQuery = filter.searchQuery,
+            typeFilter = filter.typeFilter,
+        )
 
         val monthlyIncome = monthTxs
             .filter { it.type == TransactionType.INCOME }
@@ -176,53 +158,20 @@ class FinanceViewModel(
             .filter { it.type == TransactionType.EXPENSE }
             .sumOf { it.amountMinor }
 
-        val expenseByCat = monthTxs
-            .filter { it.type == TransactionType.EXPENSE && it.categoryId != null }
-            .groupBy { it.categoryId!! }
-            .map { (catId, list) ->
-                val sample = list.first()
-                val sum = list.sumOf { it.amountMinor }
-                CategorySpending(
-                    categoryId = catId,
-                    categoryName = sample.categoryName.orEmpty(),
-                    iconKey = sample.categoryIconKey ?: "category",
-                    colorArgb = sample.categoryColorArgb ?: 0xFF3F51B5L,
-                    totalMinor = sum,
-                    share = if (monthlyExpense > 0L) sum.toFloat() / monthlyExpense.toFloat() else 0f,
-                )
-            }
-            .sortedByDescending { it.totalMinor }
+        val categorySpendings = FinanceAnalytics.computeCategorySpendings(
+            monthTransactions = monthTxs,
+            monthlyExpenseMinor = monthlyExpense,
+        )
+        val budgetStatuses = FinanceAnalytics.computeBudgetStatuses(
+            budgets = core.budgets,
+            categories = core.categories,
+            monthTransactions = monthTxs,
+            yearMonthKey = filter.selectedMonth.toString(),
+            spaceFilter = filter.spaceFilter,
+        )
 
-        val yearMonthKey = filter.selectedMonth.toString()
-        val catMap = core.categories.associateBy { it.id }
-        val budgetStatuses = core.budgets
-            .filter { it.yearMonth == yearMonthKey && filter.spaceFilter.matches(it.space) }
-            .mapNotNull { budget ->
-                val cat = catMap[budget.categoryId] ?: return@mapNotNull null
-                val spent = monthTxs
-                    .filter {
-                        it.type == TransactionType.EXPENSE &&
-                            it.categoryId == budget.categoryId &&
-                            it.space == budget.space
-                    }
-                    .sumOf { it.amountMinor }
-                BudgetStatus(
-                    budgetId = budget.id,
-                    space = budget.space,
-                    categoryId = budget.categoryId,
-                    categoryName = cat.name,
-                    categoryIconKey = cat.iconKey,
-                    categoryColorArgb = cat.colorArgb,
-                    yearMonth = budget.yearMonth,
-                    limitMinor = budget.limitMinor,
-                    spentMinor = spent,
-                )
-            }
-            .sortedByDescending { it.ratio }
-
-        val filteredGoals = secondary.goals.filter { filter.spaceFilter.matches(it.space) }
         val todayEpochDay = LocalDate.now().toEpochDay()
-        val dueManual = secondary.recurringRules.filter {
+        val dueManualRules = secondary.recurringRules.filter {
             it.isActive && !it.autoPost && it.nextDueEpochDay <= todayEpochDay
         }
 
@@ -239,18 +188,18 @@ class FinanceViewModel(
             allTransactions = core.transactions,
             monthTransactions = monthTxs,
             filteredMonthTransactions = filteredMonthTxs,
-            totalBalanceMinor = totalBalance,
-            personalBalanceMinor = personalBalance,
-            professionalBalanceMinor = professionalBalance,
+            totalBalanceMinor = filteredAccounts.sumOf { it.currentBalanceMinor },
+            personalBalanceMinor = FinanceAnalytics.balanceForSpace(activeAccounts, LedgerSpace.PERSONAL),
+            professionalBalanceMinor = FinanceAnalytics.balanceForSpace(activeAccounts, LedgerSpace.PROFESSIONAL),
             monthlyIncomeMinor = monthlyIncome,
             monthlyExpenseMinor = monthlyExpense,
-            categorySpendings = expenseByCat,
+            categorySpendings = categorySpendings,
             budgets = budgetStatuses,
             rawBudgets = core.budgets,
             savingsGoals = secondary.goals,
-            filteredSavingsGoals = filteredGoals,
+            filteredSavingsGoals = secondary.goals.filter { filter.spaceFilter.matches(it.space) },
             recurringRules = secondary.recurringRules,
-            dueManualRecurringRules = dueManual,
+            dueManualRecurringRules = dueManualRules,
             exchangeRates = secondary.exchangeRates,
         )
     }.stateIn(

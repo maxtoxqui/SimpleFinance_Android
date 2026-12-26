@@ -38,7 +38,7 @@ import com.simpleopen.finance.domain.model.TransactionType
 import com.simpleopen.finance.ui.FinanceUiState
 import com.simpleopen.finance.ui.components.MonthSelectorRow
 import com.simpleopen.finance.ui.components.SpaceSegmentedFilter
-import com.simpleopen.finance.ui.overview.TransactionListItem
+import com.simpleopen.finance.ui.components.TransactionListItem
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
